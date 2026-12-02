@@ -1,0 +1,1 @@
+{"compilerOptions":{"module":"commonjs","outDir":".validation-out","rootDir":".","skipLibCheck":true,"strict":true,"target":"ES2022","types":["node"]},"include":["scripts/run-validation.ts","src/lib/bloodRules.ts","src/lib/validation.ts","src/lib/validationCases.ts","src/types.ts"]}

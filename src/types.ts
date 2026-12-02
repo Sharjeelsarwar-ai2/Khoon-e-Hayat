@@ -1,0 +1,35 @@
+export type BloodGroup = "O-" | "O+" | "A-" | "A+" | "B-" | "B+" | "AB-" | "AB+";
+
+export const BLOOD_GROUPS: BloodGroup[] = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
+
+export type Urgency = "critical" | "urgent" | "scheduled";
+
+export interface Donor {
+  id: string;
+  name: string; // Seeded demo name — realistic, plausible, correct group distribution
+  bloodGroup: BloodGroup;
+  city: "Karachi" | "Lahore" | "Gojra" | "Faisalabad";
+  area: string; // Real area name, e.g. Gulshan-e-Iqbal
+  lastDonationDate: string | null; // null = never donated
+  healthFlags: string[]; // e.g. ["recent illness"] — any flag blocks verification
+  phoneSeeded: boolean; // Always true in the demo — never a real person's number
+  isDemoData: true; // Labelled honestly everywhere it appears
+}
+
+export interface EmergencyRequest {
+  id: string;
+  bloodGroup: BloodGroup;
+  units: number;
+  hospital: string;
+  urgency: Urgency; // e.g. surgery in 2 hours = critical
+  contactName: string;
+  createdAt: string;
+  status: "searching" | "donor-confirmed" | "escalated" | "no-donor-in-range" | "closed";
+}
+
+export interface MatchResult {
+  donor: Donor;
+  distanceKm: number;
+  verified: boolean;
+  rejectedReason?: string; // e.g. "Donated 6 weeks ago — under 3 months"
+}
