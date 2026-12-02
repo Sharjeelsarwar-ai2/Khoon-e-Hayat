@@ -7,8 +7,8 @@ import {
 } from "../src/lib/validationCases";
 
 /**
- * 10-request validation runner. Run with: npm run validate
- * Exit 0 only when all 10 cases pass: the harness's own failure checks
+ * 12-request validation runner. Run with: npm run validate
+ * Exit 0 only when all 12 cases pass: the harness's own failure checks
  * (wrong group / too soon / health flag verified) plus the exact
  * verified order, the exact rejected set, and no incompatible donor
  * appearing in the matches at all.
@@ -55,7 +55,9 @@ function main(): void {
     }
   }
 
-  console.log(`\n${passed}/10 validation cases passed (now = ${VALIDATION_NOW.toISOString()}).`);
+  console.log(
+    `\n${passed}/${VALIDATION_CASES.length} validation cases passed (now = ${VALIDATION_NOW.toISOString()}).`,
+  );
   if (failed.length > 0) {
     console.log(`Failed: ${failed.join(", ")}`);
     process.exit(1);

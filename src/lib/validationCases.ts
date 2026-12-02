@@ -2,11 +2,11 @@ import type { Donor, EmergencyRequest } from "../types";
 import type { ValidationCase } from "./validation";
 
 /**
- * The 10-request validation set (architecture §6, validation-report.md).
+ * The 12-request validation set (architecture §6, validation-report.md).
  * Fixed "now" so the run is deterministic: 2026-12-02, the rehearsal day.
  * Synthetic donors with exact dates/distances — no seeded-registry
  * dependence, so a failure points at the rules, not the data.
- * Pass bar: 10/10, zero wrong-group matches. A wrong-group match is a
+ * Pass bar: 12/12, zero wrong-group matches. A wrong-group match is a
  * fail, not a warning.
  *
  * Each case states what the matcher MUST produce: the verified donor ids
@@ -205,6 +205,35 @@ export const VALIDATION_CASES: ValidationCase[] = [
       ["v10-b", 6],
     ]),
   },
+  // 11. Radius: a compatible, eligible donor 40 km away is OUT of the
+  //     25 km first radius — must not appear at all (out of range, not
+  //     rejected). Only the 3 km donor verifies.
+  {
+    request: request("v11", "O-"),
+    donors: [
+      donor("v11-near", "O-", "Lahore", null),
+      donor("v11-far", "O-", "Lahore", null),
+    ],
+    distances: new Map([
+      ["v11-near", 3],
+      ["v11-far", 40],
+    ]),
+    maxDistanceKm: 25,
+  },
+  // 12. Escalation widening: same donors, radius doubled to 50 km —
+  //     the 40 km donor now appears, after the 3 km donor.
+  {
+    request: request("v12", "O-"),
+    donors: [
+      donor("v12-near", "O-", "Lahore", null),
+      donor("v12-far", "O-", "Lahore", null),
+    ],
+    distances: new Map([
+      ["v12-near", 3],
+      ["v12-far", 40],
+    ]),
+    maxDistanceKm: 50,
+  },
 ];
 
 export const VALIDATION_EXPECTATIONS: ValidationExpectation[] = [
@@ -218,4 +247,6 @@ export const VALIDATION_EXPECTATIONS: ValidationExpectation[] = [
   { caseId: "v08", verifiedInOrder: ["v08-near", "v08-mid", "v08-far"], rejected: [], note: "Distance ordering 3, 7, 12 km" },
   { caseId: "v09", verifiedInOrder: ["v09-never", "v09-old"], rejected: [], note: "Never-donated ranks before 184-day donor at equal distance" },
   { caseId: "v10", verifiedInOrder: [], rejected: [], note: "No compatible donor — honest empty, no fake match" },
+  { caseId: "v11", verifiedInOrder: ["v11-near"], rejected: [], note: "40 km donor outside the 25 km radius — absent, not rejected" },
+  { caseId: "v12", verifiedInOrder: ["v12-near", "v12-far"], rejected: [], note: "Radius doubled to 50 km — the 40 km donor appears" },
 ];

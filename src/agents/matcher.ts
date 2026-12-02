@@ -11,6 +11,7 @@ export function rankDonors(
   distances: Map<string, number>,
   request: EmergencyRequest,
   now: Date,
+  maxDistanceKm: number = Number.POSITIVE_INFINITY,
 ): MatchResult[] {
-  return matchDonors(donors, distances, request, now);
+  return matchDonors(donors, distances, request, now, maxDistanceKm);
 }

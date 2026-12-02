@@ -1,7 +1,24 @@
 import { Building2 } from "lucide-react";
+import type { EmergencyRequest, MatchResult } from "../types";
 
-/** Active requests, confirmations, donor en route. Build day. */
-export default function HospitalDashboard() {
+export interface HospitalDashboardProps {
+  request: EmergencyRequest | null;
+  verifiedCount: number;
+  rejectedCount: number;
+  confirmed: MatchResult | null;
+  escalated: boolean;
+  radiusKm: number;
+}
+
+/** Active requests, confirmations, donor en route — the hospital's view. */
+export default function HospitalDashboard({
+  request,
+  verifiedCount,
+  rejectedCount,
+  confirmed,
+  escalated,
+  radiusKm,
+}: HospitalDashboardProps) {
   return (
     <section className="rounded-3xl border border-line bg-cream p-5 shadow-soft">
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink/5 text-ink">
@@ -9,9 +26,31 @@ export default function HospitalDashboard() {
       </span>
       <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-blood">Hospital view</p>
       <h2 className="mt-1 font-display text-xl">Hospital dashboard</h2>
-      <p className="mt-1.5 text-sm leading-relaxed text-muted">
-        Active requests, confirmations, donors en route. Wires up on build day.
-      </p>
+      {request === null ? (
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">
+          Active requests, confirmations, donors en route. Appears once a request comes in.
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-1.5 text-sm leading-relaxed">
+          <li>
+            <strong>{request.hospital}</strong>
+          </li>
+          <li className="text-muted">
+            {request.bloodGroup} · {request.units} unit{request.units === 1 ? "" : "s"} ·{" "}
+            {request.urgency}
+          </li>
+          <li className="text-muted">
+            {verifiedCount} verified · {rejectedCount} rejected · searching within {radiusKm} km
+          </li>
+          <li className="text-muted">
+            {confirmed
+              ? `${confirmed.donor.name} confirmed — en route.`
+              : escalated
+                ? "Escalated — wider radius, desk alerted."
+                : "Coordinator is contacting donors in priority order."}
+          </li>
+        </ul>
+      )}
     </section>
   );
 }

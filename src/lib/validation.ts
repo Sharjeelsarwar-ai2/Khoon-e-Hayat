@@ -2,19 +2,21 @@ import { canReceive, matchDonors } from "./bloodRules";
 import type { Donor, EmergencyRequest, MatchResult } from "../types";
 
 /**
- * The 10-request validation runner (architecture §6).
+ * The 12-request validation runner (architecture §6).
  * Non-negotiable before any UI polish: every match must be
  * blood-group compatible including Rh, donors inside the 3-month
- * window must be excluded, always. Pass = 10/10, zero wrong-group
+ * window must be excluded, always. Pass = 12/12, zero wrong-group
  * matches. A wrong-group match is a fail, not a warning.
  *
- * The 10-request test set itself is written on build day (Sat 29 Nov
+ * The 12-request test set itself is written on build day (Sat 29 Nov
  * per the plan); this runner is the harness it plugs into.
  */
 export interface ValidationCase {
   request: EmergencyRequest;
   donors: Donor[];
   distances: Map<string, number>;
+  /** Optional search radius — the escalation radius under test. Default: no limit. */
+  maxDistanceKm?: number;
 }
 
 export interface ValidationResult {
@@ -26,7 +28,13 @@ export interface ValidationResult {
 
 export function runValidationCase(testCase: ValidationCase, now: Date): ValidationResult {
   const failures: string[] = [];
-  const matches = matchDonors(testCase.donors, testCase.distances, testCase.request, now);
+  const matches = matchDonors(
+    testCase.donors,
+    testCase.distances,
+    testCase.request,
+    now,
+    testCase.maxDistanceKm,
+  );
 
   // 1. Every verified match must be blood-group compatible — checked
   //    again here, independent of the matcher. Defence in depth.

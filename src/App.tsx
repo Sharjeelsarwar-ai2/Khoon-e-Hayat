@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Droplets } from "lucide-react";
 import RequestForm, { type RequestDraft } from "./components/RequestForm";
-import AgentTrace from "./components/AgentTrace";
+import AgentTrace, { type AgentStatus } from "./components/AgentTrace";
 import LiveMap from "./components/LiveMap";
 import RejectedMatch from "./components/RejectedMatch";
 import EscalationTimer from "./components/EscalationTimer";
@@ -9,21 +9,111 @@ import DonorCard from "./components/DonorCard";
 import HospitalDashboard from "./components/HospitalDashboard";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
 import { distancesFromHospital } from "./lib/geo";
-import { matchDonors } from "./lib/bloodRules";
+import { rankDonors } from "./agents/matcher";
+import { buildContactMessage } from "./agents/coordinator";
+import { INITIAL_RADIUS_KM, MAX_RADIUS_KM, widenRadius } from "./agents/escalation";
 import type { EmergencyRequest, MatchResult } from "./types";
+
+type Stage =
+  | "idle"
+  | "intake"
+  | "matching"
+  | "verifying"
+  | "coordinating"
+  | "escalating"
+  | "confirmed"
+  | "no-donor";
+
+const STAGE_INDEX: Record<Stage, number> = {
+  idle: -1,
+  intake: 0,
+  matching: 1,
+  verifying: 2,
+  coordinating: 3,
+  escalating: 4,
+  confirmed: 3,
+  "no-donor": 4,
+};
+
+const STATIC_DETAILS = [
+  "Parses the request — group, hospital, urgency, units",
+  "Ranks donors by compatibility, distance, last donation",
+  "Checks every pick — rejects bad matches on screen",
+  "Contacts donors in priority order, books the slot",
+  "No answer in time — widens the radius, alerts the desk",
+];
+
+const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
 /**
  * Khoon-e-Hayat Agent — emergency blood-donor coordination.
- * The Matcher is real and drives the map: submitting a request runs the
- * blood-group + verification + ranking pass and the map fits the hospital
- * and its verified matches. Free-text Intake, Coordinator calls and the
- * donor-phone simulator wire up next.
+ * All five agents are live: Intake parses free text (Gemini, with a
+ * local fallback), Matcher + Verifier run the real blood rules,
+ * Coordinator contacts verified donors through the donor-phone
+ * simulator, and Escalation widens the radius when nobody confirms.
+ * The donor registry is seeded demo data — no real people.
  */
 export default function App() {
   const [request, setRequest] = useState<EmergencyRequest | null>(null);
   const [matches, setMatches] = useState<MatchResult[] | null>(null);
+  const [stage, setStage] = useState<Stage>("idle");
+  const [radiusKm, setRadiusKm] = useState(INITIAL_RADIUS_KM);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const [replies, setReplies] = useState<Record<string, "accepted" | "declined">>({});
+  const [confirmed, setConfirmed] = useState<MatchResult | null>(null);
+  const [escalated, setEscalated] = useState(false);
+  const runIdRef = useRef(0);
 
-  const handleSubmit = (draft: RequestDraft) => {
+  const verified = (matches ?? []).filter((m) => m.verified);
+  const rejected = (matches ?? []).filter((m) => !m.verified);
+  const contacting = verified.find((m) => !(m.donor.id in replies)) ?? null;
+  const declinedCount = Object.values(replies).filter((r) => r === "declined").length;
+  const contactedCount = Object.keys(replies).length;
+
+  const escalate = useCallback(() => {
+    if (!request || stage === "confirmed" || stage === "no-donor") return;
+    const hospital =
+      SEEDED_HOSPITALS.find((h) => h.name === request.hospital) ?? SEEDED_HOSPITALS[0];
+    // Widen until the wider circle holds an uncontacted verified donor, or the max is hit.
+    let radius = radiusKm;
+    let results: MatchResult[] = matches ?? [];
+    let remaining: MatchResult[] = [];
+    while (radius < MAX_RADIUS_KM) {
+      radius = Math.min(widenRadius(radius), MAX_RADIUS_KM);
+      const distances = distancesFromHospital(hospital, SEEDED_DONORS);
+      results = rankDonors(SEEDED_DONORS, distances, request, new Date(), radius);
+      remaining = results.filter((m) => m.verified && !(m.donor.id in replies));
+      if (remaining.length > 0) break;
+    }
+    setRadiusKm(radius);
+    setMatches(results);
+    setEscalated(true);
+    if (remaining.length > 0) {
+      setStage("coordinating");
+      setRequest({ ...request, status: "escalated" });
+    } else {
+      setStage("no-donor");
+      setRequest({ ...request, status: "no-donor-in-range" });
+    }
+  }, [request, matches, radiusKm, replies, stage]);
+
+  const handleReply = (reply: "accepted" | "declined") => {
+    if (!contacting || !request) return;
+    const nextReplies = { ...replies, [contacting.donor.id]: reply };
+    setReplies(nextReplies);
+    if (reply === "accepted") {
+      setConfirmed(contacting);
+      setStage("confirmed");
+      setRequest({ ...request, status: "donor-confirmed" });
+      return;
+    }
+    // Declined — if nobody uncontacted is left in this radius, escalate.
+    const left = verified.filter((m) => !(m.donor.id in nextReplies));
+    if (left.length === 0) escalate();
+  };
+
+  const handleSubmit = async (draft: RequestDraft) => {
+    const runId = ++runIdRef.current;
     const req: EmergencyRequest = {
       ...draft,
       id: `req-${Date.now()}`,
@@ -33,11 +123,89 @@ export default function App() {
     const hospital =
       SEEDED_HOSPITALS.find((h) => h.name === draft.hospital) ?? SEEDED_HOSPITALS[0];
     const distances = distancesFromHospital(hospital, SEEDED_DONORS);
-    setMatches(matchDonors(SEEDED_DONORS, distances, req, new Date()));
+    setReplies({});
+    setConfirmed(null);
+    setEscalated(false);
+    setRadiusKm(INITIAL_RADIUS_KM);
     setRequest(req);
+    setStartedAt(Date.now());
+    setMatches(null);
+    // The pipeline steps through visibly (short pauses) so the trace shows each agent working.
+    setStage("intake");
+    await sleep(500);
+    if (runId !== runIdRef.current) return;
+    setStage("matching");
+    await sleep(500);
+    if (runId !== runIdRef.current) return;
+    const results = rankDonors(SEEDED_DONORS, distances, req, new Date(), INITIAL_RADIUS_KM);
+    setMatches(results);
+    setStage("verifying");
+    await sleep(500);
+    if (runId !== runIdRef.current) return;
+    const verifiedNow = results.filter((m) => m.verified);
+    if (verifiedNow.length === 0) {
+      setStage("no-donor");
+      setRequest({ ...req, status: "no-donor-in-range" });
+      return;
+    }
+    setStage("coordinating");
   };
 
-  const verifiedCount = (matches ?? []).filter((m) => m.verified).length;
+  // ---- AgentTrace data ----
+  const activeIndex = STAGE_INDEX[stage];
+  const completed = stage === "confirmed" || stage === "no-donor";
+  const statuses: AgentStatus[] = (() => {
+    switch (stage) {
+      case "idle":
+        return ["waiting", "waiting", "waiting", "waiting", "waiting"];
+      case "intake":
+        return ["working", "queued", "queued", "queued", "queued"];
+      case "matching":
+        return ["done", "working", "queued", "queued", "queued"];
+      case "verifying":
+        return ["done", "done", "working", "queued", "queued"];
+      case "coordinating":
+        return ["done", "done", "done", "working", "queued"];
+      case "escalating":
+        return ["done", "done", "done", "done", "working"];
+      case "confirmed":
+        return ["done", "done", "done", "done", "waiting"];
+      case "no-donor":
+        return ["done", "done", "done", "done", "done"];
+    }
+  })();
+  const details = [
+    request
+      ? `Parsed: ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital} (${request.urgency})`
+      : STATIC_DETAILS[0],
+    matches
+      ? `Ranked ${verified.length} verified donor${verified.length === 1 ? "" : "s"} within ${radiusKm} km — nearest first`
+      : STATIC_DETAILS[1],
+    matches
+      ? `Checked every pick — ${rejected.length} rejected${rejected.length > 0 ? " (see below)" : ", none rejected"}`
+      : STATIC_DETAILS[2],
+    confirmed
+      ? `Confirmed: ${confirmed.donor.name} is on the way`
+      : contacting
+        ? `Contacting ${contacting.donor.name} (${contactedCount + 1} of ${verified.length}) — awaiting reply`
+        : stage === "coordinating" || stage === "escalating"
+          ? "Contacting donors in priority order"
+          : STATIC_DETAILS[3],
+    escalated
+      ? `Radius widened to ${radiusKm} km, hospital desk alerted`
+      : confirmed
+        ? "Not needed — donor confirmed in time"
+        : "Standing by — fires if no donor confirms in time",
+  ];
+
+  const banner =
+    request && stage !== "idle"
+      ? stage === "confirmed" && confirmed
+        ? `${confirmed.donor.name} confirmed — ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital}. Donor en route.`
+        : stage === "no-donor"
+          ? `No verified donor in range for ${request.bloodGroup} at ${request.hospital} — the radius was widened to ${radiusKm} km and still nobody could come. The hospital desk has been alerted.`
+          : `Request received: ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital}, ${request.urgency}. The Matcher found ${verified.length} verified donor${verified.length === 1 ? "" : "s"} within ${radiusKm} km — the map shows them.`
+      : null;
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-6">
@@ -65,35 +233,54 @@ export default function App() {
         </div>
       </header>
 
-      {request && (
+      {banner && (
         <p
           className="mt-5 rounded-2xl border border-blood/20 bg-linear-to-r from-blood-soft via-cream to-blood-soft px-5 py-3.5 text-sm shadow-soft"
           role="status"
         >
-          Request received: <strong>{request.bloodGroup}</strong>, {request.units} unit
-          {request.units === 1 ? "" : "s"}, {request.hospital}, {request.urgency}. The Matcher found{" "}
-          <strong>{verifiedCount} verified donor{verifiedCount === 1 ? "" : "s"}</strong> — the map shows
-          them. Free-text Intake and Coordinator calls wire up next.
+          {banner}
         </p>
       )}
 
       <main className="mt-6 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
         <RequestForm onSubmit={handleSubmit} />
         <LiveMap request={request} matches={matches} />
-        <AgentTrace hasRequest={request !== null} />
+        <AgentTrace activeIndex={activeIndex} completed={completed} details={details} statuses={statuses} />
       </main>
 
       <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <RejectedMatch />
-        <EscalationTimer />
-        <DonorCard />
-        <HospitalDashboard />
+        <RejectedMatch rejected={rejected} />
+        <EscalationTimer
+          startedAt={startedAt}
+          confirmed={confirmed !== null}
+          escalated={escalated}
+          radiusKm={radiusKm}
+          onEscalate={escalate}
+        />
+        <DonorCard
+          contacting={contacting}
+          confirmed={confirmed}
+          message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
+          onReply={handleReply}
+          queuePosition={contactedCount + 1}
+          queueTotal={verified.length}
+          declinedCount={declinedCount}
+        />
+        <HospitalDashboard
+          request={request}
+          verifiedCount={verified.length}
+          rejectedCount={rejected.length}
+          confirmed={confirmed}
+          escalated={escalated}
+          radiusKm={radiusKm}
+        />
       </section>
 
       <footer className="mt-8 border-t border-line pt-5 text-[13px] leading-relaxed text-muted">
-        Real Leaflet map + real Matcher, wired 2 Dec 2026. Free-text Intake, Coordinator calls and the
-        donor-phone simulator wire up next. Donor registry is seeded demo data — no real people, no real
-        phone numbers; pin positions are approximate within each donor&apos;s city.
+        All five agents live: Intake (free text, Gemini or local parser), Matcher + Verifier (real blood
+        rules, 12/12 validation), Coordinator (donor-phone simulator), Escalation (radius widens on no
+        answer). Donor registry is seeded demo data — no real people, no real phone numbers; pin positions
+        are approximate within each donor&apos;s city.
       </footer>
     </div>
   );

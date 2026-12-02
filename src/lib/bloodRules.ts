@@ -72,16 +72,22 @@ export function rankCandidates(candidates: RankedCandidate[], now: Date): Ranked
   });
 }
 
-/** Full match pass for one request: filter, verify, rank. */
+/** Full match pass for one request: filter, verify, rank.
+ * `maxDistanceKm` limits the search radius (escalation widens it);
+ * default is no limit. Donors beyond the radius never appear — they
+ * are out of range, not rejected, so they are absent, not listed. */
 export function matchDonors(
   donors: Donor[],
   distances: Map<string, number>,
   request: EmergencyRequest,
   now: Date,
+  maxDistanceKm: number = Number.POSITIVE_INFINITY,
 ): MatchResult[] {
   const compatible = donors.filter((d) => canReceive(request.bloodGroup, d.bloodGroup));
   const ranked = rankCandidates(
-    compatible.map((d) => ({ donor: d, distanceKm: distances.get(d.id) ?? Number.POSITIVE_INFINITY })),
+    compatible
+      .map((d) => ({ donor: d, distanceKm: distances.get(d.id) ?? Number.POSITIVE_INFINITY }))
+      .filter((c) => c.distanceKm <= maxDistanceKm),
     now,
   );
   return ranked.map(({ donor, distanceKm }) => {

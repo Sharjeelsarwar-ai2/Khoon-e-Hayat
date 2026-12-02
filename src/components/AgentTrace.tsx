@@ -14,22 +14,40 @@ const STEPS: AgentStep[] = [
   { name: "Escalation", detail: "No answer in time — widens the radius, alerts the desk", icon: AlarmClock },
 ];
 
+export type AgentStatus = "waiting" | "queued" | "working" | "done";
+
+export interface AgentTraceProps {
+  /** -1 = idle, 0–4 = the agent working right now. */
+  activeIndex: number;
+  /** The pipeline ran to its end (confirmed, or no donor in range). */
+  completed: boolean;
+  /** Per-agent detail text — overrides the static description. */
+  details: string[];
+  /** Per-agent status. */
+  statuses: AgentStatus[];
+}
+
+const STATUS_LABEL: Record<AgentStatus, string> = {
+  waiting: "Waiting for a request",
+  queued: "Queued",
+  working: "Working",
+  done: "Done",
+};
+
 /**
  * Agent activity — a live pipeline, not a list.
  * A horizontal stepper shows where the request is; the spotlight card
  * shows the agent working right now in detail; chips below carry every
  * agent's status at a glance. Deliberately unlike OfferLens's vertical
- * agent-card list.
+ * agent-card list. The layout is the approved one — only the data
+ * driving it is live now.
  */
-export default function AgentTrace({ hasRequest }: { hasRequest: boolean }) {
-  // Scaffold: only Intake is live so far. The active index advances as
-  // the agents wire up on build day.
-  const activeIndex = hasRequest ? 0 : -1;
-  const current = STEPS[activeIndex === -1 ? 0 : activeIndex];
+export default function AgentTrace({ activeIndex, completed, details, statuses }: AgentTraceProps) {
+  const spotlightIndex = activeIndex === -1 ? 0 : activeIndex;
+  const current = STEPS[spotlightIndex];
   const CurrentIcon = current.icon;
-
-  const stateFor = (i: number) =>
-    i === activeIndex ? "Received" : hasRequest ? "Queued" : "Waiting for a request";
+  const currentStatus = activeIndex === -1 ? "waiting" : statuses[spotlightIndex];
+  const isIdle = activeIndex === -1;
 
   return (
     <section className="rounded-3xl border border-line bg-cream p-6 shadow-soft" aria-label="Agent trace">
@@ -41,7 +59,7 @@ export default function AgentTrace({ hasRequest }: { hasRequest: boolean }) {
         <span className="absolute left-4 right-4 top-3.5 h-px bg-line" />
         {STEPS.map((step, i) => {
           const isActive = i === activeIndex;
-          const isDone = activeIndex !== -1 && i < activeIndex;
+          const isDone = statuses[i] === "done";
           return (
             <span key={step.name} className="relative z-10">
               <span
@@ -60,7 +78,7 @@ export default function AgentTrace({ hasRequest }: { hasRequest: boolean }) {
         })}
       </div>
       <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-        {hasRequest ? "Request in the pipeline" : "Pipeline idle"}
+        {isIdle ? "Pipeline idle" : completed ? "Pipeline complete" : "Request in the pipeline"}
       </p>
 
       {/* Spotlight — the agent working right now, in detail. */}
@@ -73,21 +91,21 @@ export default function AgentTrace({ hasRequest }: { hasRequest: boolean }) {
             <span className="block truncate text-sm font-bold">{current.name}</span>
             <span
               className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                activeIndex !== -1 ? "bg-blood/10 text-blood" : "bg-ink/5 text-muted"
+                !isIdle ? "bg-blood/10 text-blood" : "bg-ink/5 text-muted"
               }`}
             >
-              {stateFor(activeIndex === -1 ? 0 : activeIndex)}
+              {STATUS_LABEL[currentStatus]}
             </span>
           </span>
         </div>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{current.detail}</p>
+        <p className="mt-3 text-sm leading-relaxed text-muted">{details[spotlightIndex]}</p>
       </div>
 
       {/* Every agent's status at a glance. */}
       <div className="mt-4 flex flex-wrap gap-2">
         {STEPS.map((step, i) => {
           const isActive = i === activeIndex;
-          const isDone = activeIndex !== -1 && i < activeIndex;
+          const isDone = statuses[i] === "done";
           const dot = isActive ? "bg-blood" : isDone ? "bg-ok" : "bg-line";
           return (
             <span
