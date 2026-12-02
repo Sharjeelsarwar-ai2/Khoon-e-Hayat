@@ -7,25 +7,37 @@ import RejectedMatch from "./components/RejectedMatch";
 import EscalationTimer from "./components/EscalationTimer";
 import DonorCard from "./components/DonorCard";
 import HospitalDashboard from "./components/HospitalDashboard";
-import type { EmergencyRequest } from "./types";
+import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
+import { distancesFromHospital } from "./lib/geo";
+import { matchDonors } from "./lib/bloodRules";
+import type { EmergencyRequest, MatchResult } from "./types";
 
 /**
  * Khoon-e-Hayat Agent — emergency blood-donor coordination.
- * Scaffold (29 Nov 2026): layout + intake form + agent trace shell.
- * The five agents wire up on build day (Mon 1 Dec, after OfferLens
- * submits). Seeded demo data only — no real people.
+ * The Matcher is real and drives the map: submitting a request runs the
+ * blood-group + verification + ranking pass and the map fits the hospital
+ * and its verified matches. Free-text Intake, Coordinator calls and the
+ * donor-phone simulator wire up next.
  */
 export default function App() {
   const [request, setRequest] = useState<EmergencyRequest | null>(null);
+  const [matches, setMatches] = useState<MatchResult[] | null>(null);
 
   const handleSubmit = (draft: RequestDraft) => {
-    setRequest({
+    const req: EmergencyRequest = {
       ...draft,
       id: `req-${Date.now()}`,
       createdAt: new Date().toISOString(),
       status: "searching",
-    });
+    };
+    const hospital =
+      SEEDED_HOSPITALS.find((h) => h.name === draft.hospital) ?? SEEDED_HOSPITALS[0];
+    const distances = distancesFromHospital(hospital, SEEDED_DONORS);
+    setMatches(matchDonors(SEEDED_DONORS, distances, req, new Date()));
+    setRequest(req);
   };
+
+  const verifiedCount = (matches ?? []).filter((m) => m.verified).length;
 
   return (
     <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-6">
@@ -59,14 +71,15 @@ export default function App() {
           role="status"
         >
           Request received: <strong>{request.bloodGroup}</strong>, {request.units} unit
-          {request.units === 1 ? "" : "s"}, {request.hospital}, {request.urgency}. The Intake agent has it —
-          matching wires up on build day.
+          {request.units === 1 ? "" : "s"}, {request.hospital}, {request.urgency}. The Matcher found{" "}
+          <strong>{verifiedCount} verified donor{verifiedCount === 1 ? "" : "s"}</strong> — the map shows
+          them. Free-text Intake and Coordinator calls wire up next.
         </p>
       )}
 
       <main className="mt-6 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
         <RequestForm onSubmit={handleSubmit} />
-        <LiveMap />
+        <LiveMap request={request} matches={matches} />
         <AgentTrace hasRequest={request !== null} />
       </main>
 
@@ -78,8 +91,9 @@ export default function App() {
       </section>
 
       <footer className="mt-8 border-t border-line pt-5 text-[13px] leading-relaxed text-muted">
-        Scaffold — 29 Nov 2026. Agents, Firestore and the Leaflet map wire up on build day (Mon 1 Dec).
-        Donor registry is seeded demo data — no real people, no real phone numbers.
+        Real Leaflet map + real Matcher, wired 2 Dec 2026. Free-text Intake, Coordinator calls and the
+        donor-phone simulator wire up next. Donor registry is seeded demo data — no real people, no real
+        phone numbers; pin positions are approximate within each donor&apos;s city.
       </footer>
     </div>
   );

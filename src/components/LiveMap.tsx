@@ -1,130 +1,186 @@
-import { Plus } from "lucide-react";
+import { useEffect, useRef } from "react";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { SEEDED_DONORS, SEEDED_HOSPITALS } from "../lib/seed";
+import { donorCoords, hospitalCoords } from "../lib/geo";
+import { isEligible } from "../lib/bloodRules";
+import type { EmergencyRequest, MatchResult } from "../types";
 
 /**
- * Live map — Leaflet + OpenStreetMap wires up on build day (Mon 1 Dec).
- * Until then this is a stylised preview: the road network is illustrative
- * and the pins sit at illustrative positions; the donor statuses are real
- * seed data. Pins are HTML (percent-positioned) so they never clip or
- * distort at any panel size; only the road layer stretches.
+ * Live map — REAL Leaflet + OpenStreetMap (Esri World Dark Gray tiles, free,
+ * attribution included), wired to the real Matcher.
+ *
+ * (CARTO dark tiles were tried first — they now need an API key and render
+ * an "API KEY REQUIRED" watermark, so the map uses Esri's key-free dark
+ * canvas instead. Same dark look, no watermark.)
+ *
+ * Donor pins are approximate positions within each donor's city (the seed
+ * records a city and an area, never an address — see src/lib/geo.ts).
+ * Hospital markers are approximate too, near the named area.
+ *
+ * No request yet: the whole registry across the four cities.
+ * Request submitted: the map fits the hospital + the verified matches,
+ * matched pins get a red ring, everyone else dims.
  */
-const VERIFIED: Array<[number, number]> = [
-  [18, 18],
-  [68, 14],
-  [30, 32],
-  [72, 36],
-  [22, 56],
-  [70, 58],
-];
-const PENDING: Array<[number, number]> = [
-  [16, 46],
-  [82, 56],
-  [32, 60],
-  [64, 64],
-];
 
-function Pin({
-  x,
-  y,
-  color,
-  label,
-}: {
-  x: number;
-  y: number;
-  color: string;
-  label: string;
-}) {
-  return (
-    <span
-      className="absolute -translate-x-1/2 -translate-y-1/2"
-      style={{ left: `${x}%`, top: `${y}%` }}
-      title={label}
-      aria-hidden="true"
-    >
-      <span className={`absolute -inset-1.5 rounded-full ${color} opacity-25`} />
-      <span className={`relative block h-2.5 w-2.5 rounded-full ${color} ring-2 ring-ink`} />
-    </span>
-  );
+const TILE_URL =
+  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const TILE_ATTRIBUTION =
+  "Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community";
+
+function donorIcon(isMatch: boolean, eligible: boolean, dimmed: boolean): L.DivIcon {
+  const cls = [
+    "khoon-pin-dot",
+    eligible ? "khoon-pin-ok" : "khoon-pin-flag",
+    isMatch ? "khoon-pin-match" : "",
+    dimmed ? "khoon-pin-dim" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return L.divIcon({
+    className: "khoon-pin",
+    html: `<span class="${cls}"></span>`,
+    iconSize: [16, 16],
+    iconAnchor: [8, 8],
+  });
 }
 
-export default function LiveMap() {
+function hospitalIcon(isTarget: boolean): L.DivIcon {
+  return L.divIcon({
+    className: "khoon-hospital",
+    html: `<span class="khoon-hospital-dot${isTarget ? " khoon-hospital-target" : ""}">+</span>`,
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
+  });
+}
+
+export default function LiveMap({
+  request,
+  matches,
+}: {
+  request: EmergencyRequest | null;
+  matches: MatchResult[] | null;
+}) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mapRef = useRef<L.Map | null>(null);
+  const markersRef = useRef<L.LayerGroup | null>(null);
+
+  // Create the map once.
+  useEffect(() => {
+    if (!containerRef.current || mapRef.current) return;
+    const map = L.map(containerRef.current, {
+      zoomControl: true,
+      scrollWheelZoom: true,
+      attributionControl: true,
+    });
+    map.zoomControl.setPosition("bottomright");
+    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
+    markersRef.current = L.layerGroup().addTo(map);
+    mapRef.current = map;
+    return () => {
+      map.remove();
+      mapRef.current = null;
+      markersRef.current = null;
+    };
+  }, []);
+
+  // Rebuild markers + view whenever the request or its matches change.
+  useEffect(() => {
+    const map = mapRef.current;
+    const markers = markersRef.current;
+    if (!map || !markers) return;
+    markers.clearLayers();
+    const now = new Date();
+    const matchedIds = new Set((matches ?? []).map((m) => m.donor.id));
+    const verifiedMatches = (matches ?? []).filter((m) => m.verified);
+    const verifiedIds = new Set(verifiedMatches.map((m) => m.donor.id));
+    const byId = new Map((matches ?? []).map((m) => [m.donor.id, m]));
+
+    for (const donor of SEEDED_DONORS) {
+      const isMatch = verifiedIds.has(donor.id);
+      const dimmed = request !== null && !matchedIds.has(donor.id);
+      const pos = donorCoords(donor);
+      const marker = L.marker([pos.lat, pos.lng], {
+        icon: donorIcon(isMatch, isEligible(donor, now), dimmed),
+      });
+      const match = byId.get(donor.id);
+      const status = match
+        ? match.verified
+          ? `Verified · ${match.distanceKm.toFixed(1)} km away`
+          : `Not verified — ${match.rejectedReason ?? "ineligible"}`
+        : isEligible(donor, now)
+          ? "Verified donor"
+          : "Pending — not verified yet";
+      marker.bindPopup(
+        `<strong>${donor.name}</strong><br/>${donor.bloodGroup} · ${donor.area}, ${donor.city}<br/>${status}`,
+      );
+      markers.addLayer(marker);
+    }
+
+    for (const hospital of SEEDED_HOSPITALS) {
+      const pos = hospitalCoords(hospital);
+      const isTarget = request?.hospital === hospital.name;
+      const marker = L.marker([pos.lat, pos.lng], { icon: hospitalIcon(isTarget) });
+      marker.bindPopup(`<strong>${hospital.name}</strong><br/>${hospital.area}, ${hospital.city}`);
+      markers.addLayer(marker);
+    }
+
+    if (request && verifiedMatches.length > 0) {
+      const target = SEEDED_HOSPITALS.find((h) => h.name === request.hospital);
+      const points: Array<[number, number]> = [];
+      if (target) {
+        const p = hospitalCoords(target);
+        points.push([p.lat, p.lng]);
+      }
+      for (const m of verifiedMatches.slice(0, 10)) {
+        const p = donorCoords(m.donor);
+        points.push([p.lat, p.lng]);
+      }
+      map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
+    } else if (!request) {
+      const all: Array<[number, number]> = [
+        ...SEEDED_DONORS.map((d) => {
+          const p = donorCoords(d);
+          return [p.lat, p.lng] as [number, number];
+        }),
+        ...SEEDED_HOSPITALS.map((h) => {
+          const p = hospitalCoords(h);
+          return [p.lat, p.lng] as [number, number];
+        }),
+      ];
+      map.fitBounds(L.latLngBounds(all), { padding: [30, 30] });
+    }
+    map.invalidateSize();
+  }, [request, matches]);
+
+  const verifiedCount = (matches ?? []).filter((m) => m.verified).length;
+
   return (
     <section
       className="relative min-h-[460px] overflow-hidden rounded-3xl bg-ink shadow-lift ring-1 ring-ink/20 sm:min-h-80"
       aria-label="Live map"
     >
-      <svg
-        className="absolute inset-0 h-full w-full"
-        viewBox="0 0 600 420"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        <defs>
-          <radialGradient id="khoon-glow" cx="50%" cy="50%" r="55%">
-            <stop offset="0%" stopColor="#b91c1c" stopOpacity="0.32" />
-            <stop offset="55%" stopColor="#b91c1c" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#b91c1c" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="600" height="420" fill="#0a1418" />
-        <rect width="600" height="420" fill="url(#khoon-glow)" />
-        {/* street grid */}
-        <g stroke="#ffffff" strokeOpacity="0.09" strokeWidth="1.5">
-          <line x1="0" y1="84" x2="600" y2="84" />
-          <line x1="0" y1="168" x2="600" y2="168" />
-          <line x1="0" y1="252" x2="600" y2="252" />
-          <line x1="0" y1="336" x2="600" y2="336" />
-          <line x1="96" y1="0" x2="96" y2="420" />
-          <line x1="204" y1="0" x2="204" y2="420" />
-          <line x1="312" y1="0" x2="312" y2="420" />
-          <line x1="420" y1="0" x2="420" y2="420" />
-          <line x1="516" y1="0" x2="516" y2="420" />
-        </g>
-        {/* arterials */}
-        <g stroke="#ffffff" strokeOpacity="0.16" strokeWidth="2.5" fill="none">
-          <path d="M-10 320 C 140 260, 260 300, 340 210 S 520 120, 610 90" />
-          <path d="M60 -10 C 120 140, 260 180, 300 300 S 380 380, 430 430" />
-        </g>
-        {/* river */}
-        <path
-          d="M-10 60 C 120 110, 240 60, 360 120 S 540 150, 610 110"
-          stroke="#5ed3c6"
-          strokeOpacity="0.18"
-          strokeWidth="10"
-          fill="none"
-          strokeLinecap="round"
-        />
-      </svg>
+      <div ref={containerRef} className="absolute inset-0 z-0" />
 
-      {/* donor pins — illustrative positions, real seed statuses */}
-      {VERIFIED.map(([x, y]) => (
-        <Pin key={`v-${x}-${y}`} x={x} y={y} color="bg-emerald-400" label="Verified donor" />
-      ))}
-      {PENDING.map(([x, y]) => (
-        <Pin key={`p-${x}-${y}`} x={x} y={y} color="bg-amber-400" label="Pending donor" />
-      ))}
-      {/* hospital */}
-      <span
-        className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
-        aria-hidden="true"
-      >
-        <span className="absolute -inset-3 rounded-full bg-blood-bright opacity-20" />
-        <span className="relative flex h-9 w-9 items-center justify-center rounded-full bg-blood-bright text-white ring-2 ring-white/80">
-          <Plus className="h-5 w-5" strokeWidth={3} />
-        </span>
-      </span>
-
-      <div className="absolute inset-0 flex flex-col justify-between p-5">
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-5">
         <div className="flex items-start justify-between gap-3">
-          <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/70">Live map</p>
+          <p className="rounded-full bg-ink/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70 ring-1 ring-white/10 backdrop-blur-sm">
+            Live map
+          </p>
           <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/80 ring-1 ring-white/15 backdrop-blur-sm">
-            Stylised preview
+            OpenStreetMap · Live
           </span>
         </div>
-        <div className="rounded-2xl bg-ink/70 p-4 ring-1 ring-white/10 backdrop-blur-sm">
-          <h2 className="font-display text-2xl text-white">Donors near the hospital</h2>
+        <div className="max-w-[calc(100%-72px)] rounded-2xl bg-ink/70 p-4 ring-1 ring-white/10 backdrop-blur-sm">
+          <h2 className="font-display text-2xl text-white">
+            {request
+              ? `${verifiedCount} verified donor${verifiedCount === 1 ? "" : "s"} near ${request.hospital}`
+              : "Donors near the hospital"}
+          </h2>
           <p className="mt-1 text-sm leading-relaxed text-white/65">
-            Donors as pins, colour-coded by verification status. Leaflet + OpenStreetMap wire up here on
-            build day.
+            Real map — Leaflet + OpenStreetMap. Pins are approximate positions within each donor&apos;s city;
+            tap a pin for the donor. Submit a request and the map fits the hospital and its verified
+            matches.
           </p>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-semibold text-white/75">
             <span className="flex items-center gap-1.5">

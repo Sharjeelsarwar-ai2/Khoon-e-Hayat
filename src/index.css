@@ -50,3 +50,60 @@ body {
     radial-gradient(340px 220px at 50% 42%, rgb(185 28 28 / 0.09), transparent 70%);
   background-size: 36px 36px, 36px 36px, auto;
 }
+
+/*
+ * Real Leaflet map — Tailwind's preflight shrinks images, which breaks
+ * Leaflet tiles and markers, so the map's images keep their natural size.
+ * Pin/hospital markers are divIcons (pure HTML/CSS, no image assets).
+ */
+.leaflet-container {
+  background: #0a1418;
+  font: inherit;
+}
+.leaflet-container img {
+  max-width: none !important;
+}
+.khoon-pin-dot {
+  display: block;
+  width: 10px;
+  height: 10px;
+  margin: 3px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 2px #0a1418;
+}
+.khoon-pin-ok {
+  background: #34d399;
+}
+.khoon-pin-flag {
+  background: #fbbf24;
+}
+.khoon-pin-match {
+  width: 14px;
+  height: 14px;
+  margin: 1px;
+  box-shadow:
+    0 0 0 2px #0a1418,
+    0 0 0 4px rgb(220 38 38 / 0.55);
+}
+.khoon-pin-dim {
+  opacity: 0.35;
+}
+.khoon-hospital-dot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 0 0 2px rgb(255 255 255 / 0.8);
+}
+.khoon-hospital-target {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 6px rgb(220 38 38 / 0.5);
+}
