@@ -1,4 +1,4 @@
-import { AlarmClock, Inbox, PhoneCall, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { AlarmClock, Check, Inbox, PhoneCall, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { useLang } from "../lib/i18n";
 
 type AgentStep = {
@@ -33,12 +33,12 @@ export interface AgentTraceProps {
 }
 
 /**
- * Agent activity — a live pipeline, not a list.
- * A horizontal stepper shows where the request is; the spotlight card
- * shows the agent working right now in detail; chips below carry every
- * agent's status at a glance. Deliberately unlike OfferLens's vertical
- * agent-card list. The layout is the approved one — only the data
- * driving it is live now.
+ * Agent activity — a VERTICAL timeline, so anyone can see the agents
+ * working step by step, top to bottom. Each agent is a row: icon,
+ * name, live status, and what it is doing right now. The agent that
+ * is working is highlighted in blood red with a pulsing dot; finished
+ * agents get a green check; waiting ones stay muted. The Coordinator
+ * row carries the "Open Donor Phone" jump when it is working.
  */
 export default function AgentTrace({
   activeIndex,
@@ -49,10 +49,6 @@ export default function AgentTrace({
   onOpenDonorPhone,
 }: AgentTraceProps) {
   const { t } = useLang();
-  const spotlightIndex = activeIndex === -1 ? 0 : activeIndex;
-  const current = STEPS[spotlightIndex];
-  const CurrentIcon = current.icon;
-  const currentStatus = activeIndex === -1 ? "waiting" : statuses[spotlightIndex];
   const isIdle = activeIndex === -1;
 
   const statusLabel = (s: AgentStatus) =>
@@ -68,82 +64,80 @@ export default function AgentTrace({
     <section id="agents" className="rounded-3xl border border-line bg-cream p-6 shadow-soft" aria-label="Agent trace">
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("agents.kicker")}</p>
       <h2 className="mt-1 font-display text-2xl leading-snug">{t("agents.heading")}</h2>
-
-      {/* Horizontal pipeline stepper — 5 nodes, one line, no list. */}
-      <div className="relative mt-6 flex justify-between" aria-hidden="true">
-        <span className="absolute left-4 right-4 top-3.5 h-px bg-line" />
-        {STEPS.map((step, i) => {
-          const isActive = i === activeIndex;
-          const isDone = statuses[i] === "done";
-          return (
-            <span key={step.key} className="relative z-10">
-              <span
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-bold ${
-                  isActive
-                    ? "bg-blood text-white shadow-glow"
-                    : isDone
-                      ? "bg-ok text-white"
-                      : "bg-white text-muted ring-1 ring-line"
-                }`}
-              >
-                {i + 1}
-              </span>
-            </span>
-          );
-        })}
-      </div>
-      <p className="mt-2 text-center font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
+      <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
         {isIdle ? t("agents.idle") : completed ? t("agents.complete") : t("agents.running")}
       </p>
 
-      {/* Spotlight — the agent working right now, in detail. */}
-      <div className="mt-5 rounded-2xl bg-blood-soft/70 p-4 ring-1 ring-blood/15">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blood text-white shadow-glow">
-            <CurrentIcon className="h-5 w-5" aria-hidden="true" />
-          </span>
-          <span className="min-w-0">
-            <span className="block truncate text-sm font-bold">{t(`agent.${current.key}`)}</span>
-            <span
-              className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                !isIdle ? "bg-blood/10 text-blood" : "bg-ink/5 text-muted"
-              }`}
-            >
-              {statusLabel(currentStatus)}
-            </span>
-          </span>
-        </div>
-        <p className="mt-3 text-sm leading-relaxed text-muted">{details[spotlightIndex]}</p>
-        {showDonorPhone && current.key === "coordinator" && (
-          <button
-            type="button"
-            onClick={onOpenDonorPhone}
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
-          >
-            {t("agents.openDonorPhone")}
-          </button>
-        )}
-      </div>
-
-      {/* Every agent's status at a glance. */}
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* Vertical activity timeline — one row per agent, top to bottom. */}
+      <ol className="relative mt-5 space-y-3">
+        <span className="absolute bottom-6 left-[22px] top-6 w-px bg-line" aria-hidden="true" />
         {STEPS.map((step, i) => {
+          const status = statuses[i];
           const isActive = i === activeIndex;
-          const isDone = statuses[i] === "done";
-          const dot = isActive ? "bg-blood" : isDone ? "bg-ok" : "bg-line";
+          const isDone = status === "done";
+          const Icon = step.icon;
           return (
-            <span
+            <li
               key={step.key}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${
-                isActive ? "bg-blood/10 text-blood ring-1 ring-blood/25" : "bg-ink/5 text-muted"
+              className={`relative flex gap-3 rounded-2xl p-3 transition ${
+                isActive ? "bg-blood-soft/70 ring-1 ring-blood/15" : ""
               }`}
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${dot}`} aria-hidden="true" />
-              {t(`agent.${step.key}`)}
-            </span>
+              <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm">
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
+                    isActive
+                      ? "bg-blood text-white shadow-glow"
+                      : isDone
+                        ? "bg-ok text-white"
+                        : "bg-white text-muted ring-1 ring-line"
+                  }`}
+                >
+                  {isDone && !isActive ? (
+                    <Check className="h-5 w-5" aria-hidden="true" />
+                  ) : (
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  )}
+                </span>
+                {isActive && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
+                    <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-blood ring-2 ring-cream" />
+                  </span>
+                )}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm font-bold">
+                    {i + 1}. {t(`agent.${step.key}`)}
+                  </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                      isActive
+                        ? "bg-blood text-white"
+                        : isDone
+                          ? "bg-ok/10 text-ok"
+                          : "bg-ink/5 text-muted"
+                    }`}
+                  >
+                    {statusLabel(status)}
+                  </span>
+                </span>
+                <span className="mt-1 block text-sm leading-relaxed text-muted">{details[i]}</span>
+                {showDonorPhone && step.key === "coordinator" && isActive && (
+                  <button
+                    type="button"
+                    onClick={onOpenDonorPhone}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
+                  >
+                    {t("agents.openDonorPhone")}
+                  </button>
+                )}
+              </span>
+            </li>
           );
         })}
-      </div>
+      </ol>
     </section>
   );
 }

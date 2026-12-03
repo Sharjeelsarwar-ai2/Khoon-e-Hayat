@@ -194,17 +194,10 @@ export default function LiveMap({
       }
       map.fitBounds(L.latLngBounds(points), { padding: [40, 40] });
     } else if (!request) {
-      const all: Array<[number, number]> = [
-        ...SEEDED_DONORS.map((d) => {
-          const p = donorCoords(d);
-          return [p.lat, p.lng] as [number, number];
-        }),
-        ...SEEDED_HOSPITALS.map((h) => {
-          const p = hospitalCoords(h);
-          return [p.lat, p.lng] as [number, number];
-        }),
-      ];
-      map.fitBounds(L.latLngBounds(all), { padding: [30, 30] });
+      // No request yet — a fixed Pakistan view (the four cities), not a
+      // fitBounds over all 200 donors. The old fit zoomed out to the
+      // whole world and left a grey unfilled band below the tiles.
+      map.setView([29.8, 71.0], 6);
     }
     map.invalidateSize();
   }, [request, matches, radiusKm, filter]);

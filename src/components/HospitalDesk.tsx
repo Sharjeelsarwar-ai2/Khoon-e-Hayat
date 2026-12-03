@@ -36,7 +36,11 @@ const STATUS_LABEL: Record<RequestRecord["status"], string> = {
  */
 export default function HospitalDesk({ history, verifiedCount, rejectedCount, radiusKm }: HospitalDeskProps) {
   const { t } = useLang();
-  const activeCount = history.filter((r) => r.status === "searching" || r.status === "escalated").length;
+  // A confirmed request (donor en route) is still an active emergency —
+  // it only leaves the active count when there is no donor at all.
+  const activeCount = history.filter(
+    (r) => r.status === "searching" || r.status === "escalated" || r.status === "confirmed",
+  ).length;
   const confirmedCount = history.filter((r) => r.status === "confirmed").length;
   const totalRanked = verifiedCount + rejectedCount;
   const rulePass = totalRanked > 0 ? Math.round((verifiedCount / totalRanked) * 100) : 100;

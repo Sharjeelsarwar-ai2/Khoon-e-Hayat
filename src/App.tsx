@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { AlarmClock, Droplets, Inbox, PhoneCall, ShieldCheck, Users } from "lucide-react";
+import { Activity, AlarmClock, Droplets, Hospital, Inbox, Phone, PhoneCall, ShieldCheck, Users } from "lucide-react";
 import RequestForm, { type RequestDraft } from "./components/RequestForm";
 import AgentTrace, { type AgentStatus } from "./components/AgentTrace";
 import LiveMap from "./components/LiveMap";
@@ -140,7 +140,12 @@ function AppInner() {
 
   const verified = (matches ?? []).filter((m) => m.verified);
   const rejected = (matches ?? []).filter((m) => !m.verified);
-  const contacting = verified.find((m) => !(m.donor.id in replies)) ?? null;
+  // The donor being contacted right now — the first verified donor with
+  // no reply yet. Once a donor confirms, nobody is being contacted
+  // anymore (the old derivation kept returning the NEXT donor, so the
+  // Coordinator looked like it moved on after a confirmation).
+  const contacting =
+    confirmed === null ? (verified.find((m) => !(m.donor.id in replies)) ?? null) : null;
   const declinedCount = Object.values(replies).filter((r) => r === "declined").length;
   const contactedCount = Object.keys(replies).length;
 
@@ -389,7 +394,8 @@ function AppInner() {
 
   return (
     <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
-      {/* Sticky product navbar — logo, section nav, and the primary CTA. */}
+      {/* Top header — logo, the ONE tab bar (centred, like Gemini),
+          scenario picker, language. No bottom nav bar. */}
       <nav className="sticky top-0 z-50 border-b border-line/70 bg-[#f6eee1]/85 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#top" className="flex shrink-0 items-center gap-2.5">
@@ -400,6 +406,45 @@ function AppInner() {
               {lang === "ur" ? "خونِ حیات" : "Khoon-e-Hayat"}
             </span>
           </a>
+          {/* View switcher — the ONE tab bar, centred in the header like
+              Gemini. Each tab opens a dedicated page. Styled like
+              Gemini's bar: a matte beige segmented pill, active tab a
+              white pill with dark text and a red icon. */}
+          <div
+            role="tablist"
+            aria-label={t("view.switcher")}
+            className="order-3 flex w-full items-center gap-1 rounded-full border border-line bg-[#ece7dc] p-1 shadow-soft sm:order-none sm:w-auto"
+          >
+            {(
+              [
+                ["dispatch", t("view.dispatch"), Activity],
+                ["phone", t("view.phone"), Phone],
+                ["desk", t("view.desk"), Hospital],
+              ] as const
+            ).map(([key, label, Icon]) => {
+              const isActive = view === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => switchView(key)}
+                  className={`relative flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold transition sm:px-4 ${
+                    isActive ? "bg-white text-ink shadow-soft" : "text-muted hover:text-blood"
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 ${isActive ? "text-blood" : "text-muted"}`} aria-hidden="true" />
+                  {label}
+                  {key === "phone" && (contacting || confirmed) && (
+                    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-blood-bright text-[11px] font-bold text-white ring-2 ring-white">
+                      1
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             {/* Demo preset — one click fills the form and runs the pipeline. */}
             <label className="flex items-center gap-1.5">
@@ -443,58 +488,23 @@ function AppInner() {
                 اردو
               </button>
             </span>
-            <div
-              aria-label="Sections"
-              className="hidden items-center gap-1.5 rounded-full border border-blood/25 bg-blood/15 px-2 py-2 shadow-[0_10px_28px_-12px_rgb(185_28_28/0.45)] backdrop-blur-md md:flex"
-            >
-              <a
-                href="#request"
-                onClick={() => setView("dispatch")}
-                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
-              >
-                {t("nav.request")}
-              </a>
-              <a
-                href="#map"
-                onClick={() => setView("dispatch")}
-                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
-              >
-                {t("nav.liveMap")}
-              </a>
-              <a
-                href="#agents"
-                onClick={() => setView("dispatch")}
-                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
-              >
-                {t("nav.agents")}
-              </a>
-              <a
-                href="#hospital"
-                onClick={() => setView("dispatch")}
-                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
-              >
-                {t("nav.hospital")}
-              </a>
-            </div>
-            <a
-              href="#request"
-              onClick={() => setView("dispatch")}
-              className="shrink-0 rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgb(185_28_28/0.5)] transition-colors hover:bg-blood-dark"
-            >
-              {t("nav.requestBlood")}
-            </a>
           </div>
         </div>
       </nav>
 
       <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
-        <div
-          className="mt-6 h-1 w-full rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright"
-          aria-hidden="true"
-        />
+        {/* The hero and the landing sections belong to Live Dispatch only.
+            Donor Phone and Hospital Desk are dedicated pages — when one
+            of those tabs is open, the page shows only that view. */}
+        {view === "dispatch" && (
+          <>
+            <div
+              className="mt-6 h-1 w-full rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright"
+              aria-hidden="true"
+            />
 
-        {/* Hero — the pitch: what it is, why now, and the way in. */}
-        <header className="pb-8 pt-8 sm:pt-10">
+            {/* Hero — the pitch: what it is, why now, and the way in. */}
+            <header className="pb-8 pt-8 sm:pt-10">
           <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-blood sm:text-[11px] sm:tracking-[0.16em]">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
@@ -511,6 +521,7 @@ function AppInner() {
           <div className="mt-6 flex flex-wrap gap-3">
             <a
               href="#request"
+              onClick={() => setView("dispatch")}
               className="rounded-full bg-blood px-5 py-3 text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(185_28_28/0.55)] transition-colors hover:bg-blood-dark"
             >
               {t("hero.ctaRequest")}
@@ -555,45 +566,17 @@ function AppInner() {
             {banner}
           </p>
         )}
+          </>
+        )}
 
         {/* The live product — the working app, front and centre. */}
         <main id="product" className="mt-8 scroll-mt-20">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
             {t("product.kicker")}
           </p>
-          {/* View switcher — Live Dispatch is the main screen; the Donor
-              Phone and Hospital Desk are separate views, not sections. */}
-          <div
-            role="tablist"
-            aria-label={t("view.switcher")}
-            className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-cream p-1 shadow-soft"
-          >
-            {(
-              [
-                ["dispatch", t("view.dispatch")],
-                ["phone", t("view.phone")],
-                ["desk", t("view.desk")],
-              ] as const
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={view === key}
-                onClick={() => setView(key)}
-                className={`relative rounded-full px-4 py-2 text-sm font-semibold transition ${
-                  view === key ? "bg-blood text-white shadow-glow" : "text-muted hover:text-blood"
-                }`}
-              >
-                {label}
-                {key === "phone" && (contacting || confirmed) && (
-                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-blood-bright text-[11px] font-bold text-white ring-2 ring-cream">
-                    1
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
+          {/* The view switcher lives in the bottom nav now — the main
+              screen is Live Dispatch; Donor Phone and Hospital Desk are
+              separate views reached from the bottom bar. */}
           {/* Live Dispatch — kept mounted across view switches (hidden, not
               unmounted) because the Leaflet map breaks if it is destroyed
               and recreated on every tab switch. */}
@@ -734,8 +717,10 @@ function AppInner() {
           )}
         </main>
 
-        {/* How it works — the five-agent pipeline, as a product tour. */}
-        <section id="how-it-works" className="mt-14 scroll-mt-20">
+        {view === "dispatch" && (
+          <>
+            {/* How it works — the five-agent pipeline, as a product tour. */}
+            <section id="how-it-works" className="mt-14 scroll-mt-20">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("how.kicker")}</p>
           <h2 className="mt-1 font-display text-3xl leading-snug">{t("how.title")}</h2>
           <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{t("how.intro")}</p>
@@ -782,7 +767,13 @@ function AppInner() {
           </p>
           <p className="mt-2">Built for DevFest 2026 — Agents of Change.</p>
         </footer>
+          </>
+        )}
       </div>
+
+      {/* Bottom nav REMOVED (3 Dec, his call): no nav bar at the bottom.
+          The view switcher lives in the top header now, like Gemini —
+          one tab bar, centred in the header, each tab a dedicated page. */}
     </div>
   );
 }
