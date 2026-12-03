@@ -505,11 +505,12 @@ function AppInner() {
               aria-hidden="true"
             />
 
-            {/* Hero — a production-level banner: a deep red card with soft,
-                curved edges (a large radius and a soft diffused shadow),
-                a live-system badge, a large title, the pitch, prominent
-                CTAs, and the real numbers as stat cards. */}
-            <header className="relative mt-4 overflow-hidden rounded-[2.5rem] bg-linear-to-br from-blood-dark via-blood to-blood-bright px-6 py-10 text-white shadow-[0_8px_16px_rgb(10_20_24/0.05),0_32px_80px_-28px_rgb(127_29_29/0.45)] sm:px-10 sm:py-12">
+            {/* Hero — compact and beautiful: a deep red card with soft,
+                curved edges, a live-system badge, the pitch on the left
+                and the real numbers in a compact 2×2 block on the right,
+                so the live product (form + map) starts near the top of
+                the first screen. */}
+            <header className="relative mt-4 overflow-hidden rounded-[2rem] bg-linear-to-br from-blood-dark via-blood to-blood-bright px-6 py-7 text-white shadow-[0_8px_16px_rgb(10_20_24/0.05),0_32px_80px_-28px_rgb(127_29_29/0.45)] sm:px-8 sm:py-8">
               {/* Soft radial glow + dot texture, so the red has depth. */}
               <span
                 className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"
@@ -527,41 +528,43 @@ function AppInner() {
                 }}
                 aria-hidden="true"
               />
-              <div className="relative">
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider ring-1 ring-white/25">
-                    <span className="relative flex h-2 w-2">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-70" />
-                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
+              <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+                <div>
+                  <p className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider ring-1 ring-white/25">
+                      <span className="relative flex h-2 w-2">
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-70" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
+                      </span>
+                      {t("hero.live")}
                     </span>
-                    {t("hero.live")}
-                  </span>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 sm:text-[11px] sm:tracking-[0.16em]">
-                    {t("hero.kicker")}
-                  </span>
-                </p>
-                <h1 className="mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">
-                  {t("hero.title")}
-                </h1>
-                <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/85 sm:text-base">
-                  {t("hero.tagline")}
-                </p>
-                <div className="mt-7 flex flex-wrap gap-3">
-                  <a
-                    href="#request"
-                    onClick={() => setView("dispatch")}
-                    className="rounded-full bg-white px-6 py-3 text-[15px] font-bold text-blood shadow-[0_10px_24px_-10px_rgb(0_0_0/0.45)] transition-colors hover:bg-cream"
-                  >
-                    {t("hero.ctaRequest")}
-                  </a>
-                  <a
-                    href="#how-it-works"
-                    className="rounded-full border border-white/40 bg-white/10 px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-white/20"
-                  >
-                    {t("hero.ctaHow")}
-                  </a>
+                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 sm:text-[11px] sm:tracking-[0.16em]">
+                      {t("hero.kicker")}
+                    </span>
+                  </p>
+                  <h1 className="mt-3 font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+                    {t("hero.title")}
+                  </h1>
+                  <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85 sm:text-[15px]">
+                    {t("hero.tagline")}
+                  </p>
+                  <div className="mt-5 flex flex-wrap gap-3">
+                    <a
+                      href="#request"
+                      onClick={() => setView("dispatch")}
+                      className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-blood shadow-[0_10px_24px_-10px_rgb(0_0_0/0.45)] transition-colors hover:bg-cream"
+                    >
+                      {t("hero.ctaRequest")}
+                    </a>
+                    <a
+                      href="#how-it-works"
+                      className="rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                    >
+                      {t("hero.ctaHow")}
+                    </a>
+                  </div>
                 </div>
-                <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:w-72">
                   {[
                     { value: "200", label: t("hero.donors") },
                     { value: "5", label: t("hero.hospitals") },
@@ -570,10 +573,10 @@ function AppInner() {
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-3xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm"
+                      className="rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 backdrop-blur-sm"
                     >
-                      <p className="font-display text-2xl leading-none sm:text-3xl">{stat.value}</p>
-                      <p className="mt-1.5 text-xs leading-snug text-white/75">{stat.label}</p>
+                      <p className="font-display text-xl leading-none sm:text-2xl">{stat.value}</p>
+                      <p className="mt-1 text-[11px] leading-snug text-white/75">{stat.label}</p>
                     </div>
                   ))}
                 </div>
