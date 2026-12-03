@@ -22,7 +22,7 @@ export function getGeminiClient(): GoogleGenAI {
   return client;
 }
 
-export async function generateText(prompt: string, model = "gemini-2.5-flash"): Promise<string> {
+export async function generateText(prompt: string, model = "gemini-3.5-flash-lite"): Promise<string> {
   const ai = getGeminiClient();
   const res = await ai.models.generateContent({ model, contents: prompt });
   return res.text ?? "";
