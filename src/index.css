@@ -28,6 +28,12 @@
   --shadow-glow: 0 0 0 5px rgb(185 28 28 / 0.1), 0 10px 28px -10px rgb(185 28 28 / 0.4);
 }
 
+/* Slightly smaller base size so the interface fits better on a laptop
+ * screen — every rem-based size (type, spacing) scales down together. */
+html {
+  font-size: 14px;
+}
+
 body {
   background-color: #f6eee1;
   background-image:
