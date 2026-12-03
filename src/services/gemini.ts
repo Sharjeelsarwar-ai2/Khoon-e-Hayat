@@ -7,6 +7,10 @@ import { GoogleGenAI } from "@google/genai";
  */
 let client: GoogleGenAI | null = null;
 
+export function hasGeminiKey(): boolean {
+  return Boolean(import.meta.env.VITE_GEMINI_API_KEY as string | undefined);
+}
+
 export function getGeminiClient(): GoogleGenAI {
   const apiKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
   if (!apiKey) {

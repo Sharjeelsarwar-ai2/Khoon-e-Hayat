@@ -32,6 +32,12 @@ export default function RejectedMatch({ rejected }: { rejected: MatchResult[] })
       {extra > 0 && (
         <p className="mt-2 text-xs font-semibold text-muted">+ {extra} more rejected</p>
       )}
+      <a
+        href="#/rejected"
+        className="mt-3 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
+      >
+        View full page →
+      </a>
     </section>
   );
 }

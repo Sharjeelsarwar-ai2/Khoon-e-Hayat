@@ -51,6 +51,12 @@ export default function HospitalDashboard({
           </li>
         </ul>
       )}
+      <a
+        href="#/hospital"
+        className="mt-3 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
+      >
+        View full page →
+      </a>
     </section>
   );
 }

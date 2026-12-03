@@ -41,6 +41,7 @@ html {
 #agents,
 #hospital,
 #how-it-works,
+#on-the-ground,
 #impact,
 #top {
   scroll-margin-top: 84px;
@@ -124,4 +125,29 @@ body {
   box-shadow:
     0 0 0 2px #fff,
     0 0 0 6px rgb(220 38 38 / 0.5);
+}
+
+/*
+ * Scroll reveal — sections fade and rise into place as they enter the
+ * viewport (see Reveal.tsx). Respects reduced-motion: the content just
+ * appears, with no animation.
+ */
+.reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  transition:
+    opacity 0.7s ease-out,
+    transform 0.7s ease-out;
+  will-change: opacity, transform;
+}
+.reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }

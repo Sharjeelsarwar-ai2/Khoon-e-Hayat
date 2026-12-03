@@ -1,4 +1,4 @@
-import { generateText } from "../services/gemini";
+import { generateText, hasGeminiKey } from "../services/gemini";
 import { BLOOD_GROUPS, type BloodGroup, type EmergencyRequest, type Urgency } from "../types";
 
 /**
@@ -47,7 +47,10 @@ function hospitalFromText(text: string): string | null {
 }
 
 function bloodGroupFromText(text: string): BloodGroup | null {
-  const m = text.match(/\b(AB|A|B|O)[\s-]*(\+|-|positive|negative|pos|neg|\+ve|-ve)\b/i);
+  // The sign may be symbolic (+ / -), so the trailing check must be a
+  // lookahead, not \b: "+" is a non-word char, so \b after it fails when
+  // the group is followed by a space or comma ("AB+ chahye" never matched).
+  const m = text.match(/\b(AB|A|B|O)[\s-]*(\+|-|positive|negative|pos|neg|\+ve|-ve)(?![A-Za-z0-9])/i);
   if (!m) return null;
   const letter = m[1].toUpperCase() as "AB" | "A" | "B" | "O";
   const sign = m[2].toLowerCase();
@@ -141,15 +144,18 @@ export async function parseRequestText(text: string): Promise<IntakeResult> {
           : "Gemini could not pick out any field — check the form below.",
     };
   } catch {
-    // Local fallback — deterministic, always available.
+    // Local fallback — deterministic, always available. The note says
+    // honestly WHY it fell back: no key set, or the key is set but the
+    // model call failed (bad key, network, quota).
     const parsed = parseRequestTextLocal(trimmed);
     const filled = Object.keys(parsed).length;
+    const why = hasGeminiKey() ? "Gemini did not respond" : "no Gemini key set";
     return {
       parsed,
       source: "local",
       note:
         filled > 0
-          ? `Intake parsed locally (no Gemini key on this device): ${filled} field${filled === 1 ? "" : "s"} filled — check them below.`
+          ? `Intake parsed locally (${why}): ${filled} field${filled === 1 ? "" : "s"} filled — check them below.`
           : "Intake could not pick out any field from that text — fill the form below.",
     };
   }

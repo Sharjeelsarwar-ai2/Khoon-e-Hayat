@@ -101,6 +101,12 @@ export default function DonorCard({
           donors.
         </p>
       )}
+      <a
+        href="#/donor"
+        className="mt-3 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
+      >
+        View full page →
+      </a>
     </section>
   );
 }
