@@ -1,18 +1,20 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "../lib/seed";
 import { donorCoords, hospitalCoords } from "../lib/geo";
 import { isEligible } from "../lib/bloodRules";
 import type { EmergencyRequest, MatchResult } from "../types";
+import { useLang } from "../lib/i18n";
 
 /**
- * Live map — REAL Leaflet + OpenStreetMap (Esri World Dark Gray tiles, free,
- * attribution included), wired to the real Matcher.
+ * Live map — REAL Leaflet + OpenStreetMap (standard street tiles, light),
+ * wired to the real Matcher. The map matches the Gemini reference: a light
+ * street map with a header row (city + counts + filters), a legend pill,
+ * a dashed radius circle, and zoom top-left.
  *
- * (CARTO dark tiles were tried first — they now need an API key and render
- * an "API KEY REQUIRED" watermark, so the map uses Esri's key-free dark
- * canvas instead. Same dark look, no watermark.)
+ * (An earlier dark Esri canvas was replaced at the user's word — the map
+ * should be the same as the Gemini one, light street tiles, not dark.)
  *
  * Donor pins are approximate positions within each donor's city (the seed
  * records a city and an area, never an address — see src/lib/geo.ts).
@@ -20,13 +22,16 @@ import type { EmergencyRequest, MatchResult } from "../types";
  *
  * No request yet: the whole registry across the four cities.
  * Request submitted: the map fits the hospital + the verified matches,
- * matched pins get a red ring, everyone else dims.
+ * matched pins get a red ring, everyone else dims. A dashed circle shows
+ * the live search radius around the hospital, and All / Verified /
+ * Rejected filters pick which pins show.
  */
 
-const TILE_URL =
-  "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TILE_ATTRIBUTION =
-  "Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS User Community";
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+type MapFilter = "all" | "verified" | "rejected";
 
 function donorIcon(isMatch: boolean, eligible: boolean, dimmed: boolean): L.DivIcon {
   const cls = [
@@ -57,13 +62,17 @@ function hospitalIcon(isTarget: boolean): L.DivIcon {
 export default function LiveMap({
   request,
   matches,
+  radiusKm,
 }: {
   request: EmergencyRequest | null;
   matches: MatchResult[] | null;
+  radiusKm: number;
 }) {
+  const { t } = useLang();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+  const [filter, setFilter] = useState<MapFilter>("all");
 
   // Create the map once.
   useEffect(() => {
@@ -73,7 +82,7 @@ export default function LiveMap({
       scrollWheelZoom: true,
       attributionControl: true,
     });
-    map.zoomControl.setPosition("bottomright");
+    map.zoomControl.setPosition("topleft");
     L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
     markersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
@@ -84,7 +93,7 @@ export default function LiveMap({
     };
   }, []);
 
-  // Rebuild markers + view whenever the request or its matches change.
+  // Rebuild markers + view whenever the request, its matches, the radius or the filter changes.
   useEffect(() => {
     const map = mapRef.current;
     const markers = markersRef.current;
@@ -94,9 +103,17 @@ export default function LiveMap({
     const matchedIds = new Set((matches ?? []).map((m) => m.donor.id));
     const verifiedMatches = (matches ?? []).filter((m) => m.verified);
     const verifiedIds = new Set(verifiedMatches.map((m) => m.donor.id));
+    const rejectedIds = new Set((matches ?? []).filter((m) => !m.verified).map((m) => m.donor.id));
     const byId = new Map((matches ?? []).map((m) => [m.donor.id, m]));
 
+    const showDonor = (donorId: string): boolean => {
+      if (filter === "verified") return verifiedIds.has(donorId);
+      if (filter === "rejected") return rejectedIds.has(donorId);
+      return true;
+    };
+
     for (const donor of SEEDED_DONORS) {
+      if (!showDonor(donor.id)) continue;
       const isMatch = verifiedIds.has(donor.id);
       const dimmed = request !== null && !matchedIds.has(donor.id);
       const pos = donorCoords(donor);
@@ -125,6 +142,22 @@ export default function LiveMap({
       markers.addLayer(marker);
     }
 
+    // Dashed search-radius circle around the target hospital.
+    if (request) {
+      const target = SEEDED_HOSPITALS.find((h) => h.name === request.hospital);
+      if (target) {
+        const p = hospitalCoords(target);
+        L.circle([p.lat, p.lng], {
+          radius: radiusKm * 1000,
+          color: "#dc2626",
+          weight: 2,
+          dashArray: "6 6",
+          fillColor: "#dc2626",
+          fillOpacity: 0.05,
+        }).addTo(markers);
+      }
+    }
+
     if (request && verifiedMatches.length > 0) {
       const target = SEEDED_HOSPITALS.find((h) => h.name === request.hospital);
       const points: Array<[number, number]> = [];
@@ -151,51 +184,100 @@ export default function LiveMap({
       map.fitBounds(L.latLngBounds(all), { padding: [30, 30] });
     }
     map.invalidateSize();
-  }, [request, matches]);
+  }, [request, matches, radiusKm, filter]);
 
   const verifiedCount = (matches ?? []).filter((m) => m.verified).length;
+  const rejectedCount = (matches ?? []).filter((m) => !m.verified).length;
+  const targetHospital = request
+    ? SEEDED_HOSPITALS.find((h) => h.name === request.hospital)
+    : null;
+
+  const chip = (f: MapFilter, label: string) => (
+    <button
+      key={f}
+      type="button"
+      onClick={() => setFilter(f)}
+      aria-pressed={filter === f}
+      className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+        filter === f
+          ? "bg-blood text-white shadow-glow"
+          : "bg-ink/5 text-muted ring-1 ring-line hover:bg-blood-soft hover:text-blood"
+      }`}
+    >
+      {label}
+    </button>
+  );
 
   return (
-    <section
-      id="map"
-      className="relative min-h-[460px] overflow-hidden rounded-3xl bg-ink shadow-lift ring-1 ring-ink/20 sm:min-h-80"
-      aria-label="Live map"
-    >
-      <div ref={containerRef} className="absolute inset-0 z-0" />
-
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-5">
-        <div className="flex items-start justify-between gap-3">
-          <p className="rounded-full bg-ink/60 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white/70 ring-1 ring-white/10 backdrop-blur-sm">
-            Live map
-          </p>
-          <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white/80 ring-1 ring-white/15 backdrop-blur-sm">
-            OpenStreetMap · Live
-          </span>
-        </div>
-        <div className="max-w-[calc(100%-72px)] rounded-2xl bg-ink/70 p-4 ring-1 ring-white/10 backdrop-blur-sm">
-          <h2 className="font-display text-2xl text-white">
-            {request
-              ? `${verifiedCount} verified donor${verifiedCount === 1 ? "" : "s"} near ${request.hospital}`
-              : "Donors near the hospital"}
+    <div id="map">
+      {/* Map header — hospital, live counts, and the pin filters. */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-cream px-5 py-3.5 shadow-soft">
+        <div className="min-w-0">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("map.liveMap")}</p>
+          <h2 className="mt-0.5 truncate font-display text-xl leading-snug">
+            {targetHospital
+              ? `${targetHospital.city} — ${targetHospital.name}`
+              : t("map.donorsNear")}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-white/65">
-            Real map — Leaflet + OpenStreetMap. Pins are approximate positions within each donor&apos;s city;
-            tap a pin for the donor. Submit a request and the map fits the hospital and its verified
-            matches.
-          </p>
-          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-semibold text-white/75">
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-400" /> Verified
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-amber-400" /> Pending
-            </span>
-            <span className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-blood-bright ring-1 ring-white/60" /> Hospital
-            </span>
-          </div>
+          {request && (
+            <p className="mt-0.5 text-[13px] text-muted">
+              {verifiedCount} {t("map.verified").toLowerCase()} · {rejectedCount}{" "}
+              {t("map.rejected").toLowerCase()} · {radiusKm} km
+            </p>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter map pins">
+          {chip("all", t("map.all"))}
+          {chip("verified", t("map.verified"))}
+          {chip("rejected", t("map.rejected"))}
         </div>
       </div>
-    </section>
+
+      <section
+        className="relative min-h-[460px] overflow-hidden rounded-3xl bg-[#e8e4da] shadow-lift ring-1 ring-line sm:min-h-80"
+        aria-label="Live map"
+      >
+        <div ref={containerRef} className="absolute inset-0 z-0" />
+
+        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-5">
+          <div className="flex items-start justify-between gap-3">
+            <p className="rounded-full bg-ink/70 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white ring-1 ring-white/10 backdrop-blur-sm">
+              {t("map.liveMap")}
+            </p>
+            <span className="rounded-full bg-ink/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white ring-1 ring-white/10 backdrop-blur-sm">
+              {t("map.live")}
+            </span>
+          </div>
+          <div className="max-w-[calc(100%-72px)] rounded-2xl bg-cream/95 p-4 shadow-soft ring-1 ring-line backdrop-blur-sm">
+            <h2 className="font-display text-2xl text-ink">
+              {request
+                ? t("map.verifiedNear", {
+                    n: verifiedCount,
+                    s: verifiedCount === 1 ? "" : "s",
+                    h: request.hospital,
+                  })
+                : t("map.donorsNear")}
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted">{t("map.intro")}</p>
+            <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] font-semibold text-muted">
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-emerald-500" /> {t("map.verified")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-amber-500" /> {t("map.pending")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-blood-bright ring-1 ring-blood/40" />{" "}
+                {t("map.hospital")}
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="h-2 w-2 rounded-full bg-ink/25 ring-1 ring-ink/30" />{" "}
+                {t("map.outOfRange")}
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

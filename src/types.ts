@@ -33,3 +33,23 @@ export interface MatchResult {
   verified: boolean;
   rejectedReason?: string; // e.g. "Donated 6 weeks ago — under 3 months"
 }
+
+/**
+ * One row of the Hospital Desk's request table — a real submitted
+ * request from this session, with its live outcome. Nothing here is
+ * invented: the counts come from the Matcher, the status from the
+ * pipeline, the confirmed name from the donor's own reply.
+ */
+export interface RequestRecord {
+  id: string;
+  hospital: string;
+  bloodGroup: BloodGroup;
+  units: number;
+  urgency: Urgency;
+  status: "searching" | "confirmed" | "escalated" | "no-donor";
+  verifiedCount: number;
+  rejectedCount: number;
+  confirmedName: string | null;
+  radiusKm: number;
+  createdAt: string; // ISO timestamp
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { Timer } from "lucide-react";
+import { Timer, Zap } from "lucide-react";
 import { ESCALATION_WINDOW_MS } from "../agents/escalation";
+import { useLang } from "../lib/i18n";
 
 export interface EscalationTimerProps {
   /** ms timestamp when the request started; null before any request. */
@@ -20,6 +21,7 @@ function fmt(ms: number): string {
 
 /** Countdown + what happens if nobody answers. Fires onEscalate once when the window runs out. */
 export default function EscalationTimer({ startedAt, confirmed, escalated, radiusKm, onEscalate }: EscalationTimerProps) {
+  const { t } = useLang();
   const [now, setNow] = useState(() => Date.now());
   const firedRef = useRef(false);
 
@@ -47,20 +49,17 @@ export default function EscalationTimer({ startedAt, confirmed, escalated, radiu
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-warn/10 text-warn">
         <Timer className="h-5 w-5" aria-hidden="true" />
       </span>
-      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-blood">Escalation</p>
-      <h2 className="mt-1 font-display text-xl">Escalation timer</h2>
+      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
+        {t("escalation.kicker")}
+      </p>
+      <h2 className="mt-1 font-display text-xl">{t("escalation.title")}</h2>
       {startedAt === null ? (
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          Countdown to escalation — widen the radius, raise the urgency tier, alert the hospital desk.
-        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{t("escalation.intro")}</p>
       ) : confirmed ? (
-        <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          Donor confirmed — escalation stood down. No widening needed.
-        </p>
+        <p className="mt-1.5 text-sm leading-relaxed text-muted">{t("escalation.stoodDown")}</p>
       ) : escalated ? (
         <p className="mt-1.5 text-sm leading-relaxed text-muted">
-          <strong className="text-ink">Escalated.</strong> Radius widened to {radiusKm} km and the hospital
-          desk was alerted. Contacting donors in the wider circle now.
+          {t("escalation.escalated", { km: radiusKm })}
         </p>
       ) : (
         <>
@@ -68,8 +67,19 @@ export default function EscalationTimer({ startedAt, confirmed, escalated, radiu
             {fmt(remaining)}
           </p>
           <p className="mt-2 text-sm leading-relaxed text-muted">
-            If no donor confirms in time, the radius widens from {radiusKm} km to {radiusKm * 2} km and the
-            hospital desk is alerted.
+            {t("escalation.countdown", { km: radiusKm, km2: radiusKm * 2 })}
+          </p>
+          {/* Demo control — fire escalation now, with the timer's own logic. */}
+          <button
+            type="button"
+            onClick={onEscalate}
+            className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-full bg-blood/10 px-3 py-2.5 text-[13px] font-semibold text-blood ring-1 ring-blood/25 transition hover:bg-blood hover:text-white active:scale-[0.98]"
+          >
+            <Zap className="h-4 w-4" aria-hidden="true" />
+            {t("escalation.simulate")}
+          </button>
+          <p className="mt-2 text-center text-[11px] leading-relaxed text-muted">
+            {t("escalation.simulateHint")}
           </p>
         </>
       )}
@@ -77,7 +87,7 @@ export default function EscalationTimer({ startedAt, confirmed, escalated, radiu
         href="#/escalation"
         className="mt-3 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
       >
-        View full page →
+        {t("common.viewFull")}
       </a>
     </section>
   );

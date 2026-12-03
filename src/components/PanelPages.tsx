@@ -1,9 +1,10 @@
 import { AlarmClock, Building2, Check, HeartHandshake, PhoneCall, Timer, XCircle } from "lucide-react";
 import EscalationTimer from "./EscalationTimer";
 import DonorCard from "./DonorCard";
+import HospitalDesk from "./HospitalDesk";
 import { SEEDED_HOSPITALS } from "../lib/seed";
 import { INITIAL_RADIUS_KM, MAX_RADIUS_KM } from "../agents/escalation";
-import type { EmergencyRequest, MatchResult } from "../types";
+import type { EmergencyRequest, MatchResult, RequestRecord } from "../types";
 
 /**
  * The four panels as their own small pages — every record on screen,
@@ -166,6 +167,7 @@ export function DonorPage({
   declinedCount,
   verified,
   replies,
+  hospitalName,
 }: {
   contacting: MatchResult | null;
   confirmed: MatchResult | null;
@@ -176,6 +178,7 @@ export function DonorPage({
   declinedCount: number;
   verified: MatchResult[];
   replies: Record<string, "accepted" | "declined">;
+  hospitalName?: string;
 }) {
   return (
     <PageShell
@@ -191,6 +194,7 @@ export function DonorPage({
         queuePosition={queuePosition}
         queueTotal={queueTotal}
         declinedCount={declinedCount}
+        hospitalName={hospitalName}
       />
       <div className="mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft">
         <h2 className="flex items-center gap-2 font-display text-xl">
@@ -268,6 +272,7 @@ export function HospitalPage({
   confirmed,
   escalated,
   radiusKm,
+  history,
 }: {
   request: EmergencyRequest | null;
   verifiedCount: number;
@@ -275,6 +280,7 @@ export function HospitalPage({
   confirmed: MatchResult | null;
   escalated: boolean;
   radiusKm: number;
+  history: RequestRecord[];
 }) {
   return (
     <PageShell
@@ -282,7 +288,13 @@ export function HospitalPage({
       title="Hospital dashboard"
       intro="What the receiving hospital sees: the active request, how many donors are verified and rejected, and whether a donor is on the way."
     >
-      <div className="rounded-3xl border border-line bg-cream p-6 shadow-soft">
+      <HospitalDesk
+        history={history}
+        verifiedCount={verifiedCount}
+        rejectedCount={rejectedCount}
+        radiusKm={radiusKm}
+      />
+      <div className="mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft">
         {request === null ? (
           <p className="text-sm leading-relaxed text-muted">
             No active request yet. Once a request comes in, this page shows the hospital, the blood group and

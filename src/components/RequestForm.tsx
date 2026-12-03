@@ -1,8 +1,9 @@
-import { useState } from "react";
-import { HeartPulse, Sparkles } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { HeartPulse, Mic, Sparkles } from "lucide-react";
 import { BLOOD_GROUPS, type BloodGroup, type EmergencyRequest, type Urgency } from "../types";
 import { SEEDED_HOSPITALS } from "../lib/seed";
 import { parseRequestText } from "../agents/intake";
+import { useLang } from "../lib/i18n";
 
 export type RequestDraft = Omit<EmergencyRequest, "id" | "createdAt" | "status">;
 
@@ -12,7 +13,31 @@ const URGENCY_LABELS: Record<Urgency, string> = {
   scheduled: "Scheduled — planned transfusion",
 };
 
-export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDraft) => void }) {
+/** Web Speech API — Chrome exposes it as webkitSpeechRecognition. */
+type SpeechRecognitionCtor = new () => {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string; isFinal?: boolean }>> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  start: () => void;
+  stop: () => void;
+};
+
+function getSpeechRecognition(): SpeechRecognitionCtor | null {
+  const w = window as unknown as Record<string, unknown>;
+  return (w.SpeechRecognition as SpeechRecognitionCtor) ?? (w.webkitSpeechRecognition as SpeechRecognitionCtor) ?? null;
+}
+
+export interface RequestFormProps {
+  onSubmit: (draft: RequestDraft) => void;
+  /** A demo preset chosen in the navbar — fills the form when `key` changes. */
+  preset?: { draft: RequestDraft; key: number } | null;
+}
+
+export default function RequestForm({ onSubmit, preset }: RequestFormProps) {
+  const { t } = useLang();
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O-");
   const [hospital, setHospital] = useState(SEEDED_HOSPITALS[0].name);
   const [urgency, setUrgency] = useState<Urgency>("critical");
@@ -21,6 +46,62 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
   const [freeText, setFreeText] = useState("");
   const [parsing, setParsing] = useState(false);
   const [intakeNote, setIntakeNote] = useState<string | null>(null);
+
+  // ---- Real voice input (browser speech recognition, Urdu + English) ----
+  const [voiceSupported] = useState(() => getSpeechRecognition() !== null);
+  const [listening, setListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<"ur-PK" | "en-US">("ur-PK");
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
+  const recogRef = useRef<InstanceType<SpeechRecognitionCtor> | null>(null);
+
+  // A preset fills the form (the navbar select runs the pipeline itself).
+  const appliedPresetKey = useRef<number>(-1);
+  useEffect(() => {
+    if (!preset || preset.key === appliedPresetKey.current) return;
+    appliedPresetKey.current = preset.key;
+    setBloodGroup(preset.draft.bloodGroup);
+    setHospital(preset.draft.hospital);
+    setUrgency(preset.draft.urgency);
+    setUnits(preset.draft.units);
+    setContactName(preset.draft.contactName);
+  }, [preset]);
+
+  useEffect(() => () => recogRef.current?.stop(), []);
+
+  const toggleVoice = () => {
+    if (listening) {
+      recogRef.current?.stop();
+      return;
+    }
+    const Ctor = getSpeechRecognition();
+    if (!Ctor) {
+      setVoiceNote(t("form.voiceUnsupported"));
+      return;
+    }
+    const recog = new Ctor();
+    recog.lang = voiceLang;
+    recog.interimResults = true;
+    recog.continuous = false;
+    recog.onresult = (e) => {
+      let text = "";
+      for (let i = 0; i < e.results.length; i++) text += e.results[i][0]?.transcript ?? "";
+      if (text.trim()) setFreeText(text.trim());
+    };
+    recog.onerror = (e) => {
+      setListening(false);
+      if (e.error !== "aborted" && e.error !== "no-speech") setVoiceNote(t("form.voiceError"));
+    };
+    recog.onend = () => setListening(false);
+    recogRef.current = recog;
+    setVoiceNote(null);
+    setListening(true);
+    try {
+      recog.start();
+    } catch {
+      setListening(false);
+      setVoiceNote(t("form.voiceError"));
+    }
+  };
 
   const handleParse = async () => {
     if (!freeText.trim() || parsing) return;
@@ -40,6 +121,9 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
     }
   };
 
+  const urgencyLabel = (u: Urgency) =>
+    u === "critical" ? t("urgency.critical") : u === "urgent" ? t("urgency.urgent") : t("urgency.scheduled");
+
   return (
     <form
       id="request"
@@ -49,29 +133,70 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
         onSubmit({ bloodGroup, hospital, urgency, units, contactName: contactName.trim() || "Family member" });
       }}
     >
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">New request</p>
-      <h2 className="mt-1 font-display text-2xl leading-snug">Blood needed — where, and how urgently?</h2>
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("form.kicker")}</p>
+      <h2 className="mt-1 font-display text-2xl leading-snug">{t("form.heading")}</h2>
       <span className="mt-2 block h-0.5 w-10 rounded-full bg-linear-to-r from-blood to-blood-bright" aria-hidden="true" />
 
       <label className="mt-5 block text-[13px] font-semibold">
-        Describe the need — Urdu or English
+        {t("form.describe")}
         <textarea
           className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           rows={2}
-          placeholder="e.g. O negative chahiye, 2 units, Aga Khan hospital, surgery in 2 hours"
+          placeholder={t("form.describePlaceholder")}
           value={freeText}
           onChange={(e) => setFreeText(e.target.value)}
         />
       </label>
-      <button
-        type="button"
-        onClick={handleParse}
-        disabled={!freeText.trim() || parsing}
-        className="mt-2 flex items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-ink/10 disabled:opacity-40"
-      >
-        <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-        {parsing ? "Intake is reading…" : "Parse with Intake"}
-      </button>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={handleParse}
+          disabled={!freeText.trim() || parsing}
+          className="flex items-center gap-1.5 rounded-full bg-ink/5 px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-ink/10 disabled:opacity-40"
+        >
+          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+          {parsing ? t("form.parsing") : t("form.parse")}
+        </button>
+        {voiceSupported && (
+          <span className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={toggleVoice}
+              title={t("form.voice")}
+              aria-pressed={listening}
+              aria-label={t("form.voice")}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                listening
+                  ? "bg-blood text-white shadow-glow"
+                  : "bg-blood/10 text-blood ring-1 ring-blood/25 hover:bg-blood/20"
+              }`}
+            >
+              <Mic className={`h-3.5 w-3.5 ${listening ? "animate-pulse" : ""}`} aria-hidden="true" />
+              {listening ? t("form.voiceListening") : t("form.voice")}
+            </button>
+            <span className="flex overflow-hidden rounded-full ring-1 ring-line" role="group" aria-label="Voice language">
+              {(["ur-PK", "en-US"] as const).map((l) => (
+                <button
+                  key={l}
+                  type="button"
+                  onClick={() => setVoiceLang(l)}
+                  aria-pressed={voiceLang === l}
+                  className={`px-2 py-1 text-[11px] font-bold ${
+                    voiceLang === l ? "bg-blood text-white" : "bg-white text-muted hover:bg-blood-soft"
+                  }`}
+                >
+                  {l === "ur-PK" ? "اردو" : "EN"}
+                </button>
+              ))}
+            </span>
+          </span>
+        )}
+      </div>
+      {voiceNote && (
+        <p className="mt-2 rounded-xl bg-blood-soft/70 px-3 py-2 text-xs leading-relaxed text-blood ring-1 ring-blood/15" role="status">
+          {voiceNote}
+        </p>
+      )}
       {intakeNote && (
         <p className="mt-2 rounded-xl bg-blood-soft/70 px-3 py-2 text-xs leading-relaxed text-blood ring-1 ring-blood/15" role="status">
           {intakeNote}
@@ -79,7 +204,7 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
       )}
 
       <label className="mt-5 block text-[13px] font-semibold">
-        Blood group
+        {t("form.bloodGroup")}
         <select
           className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           value={bloodGroup}
@@ -94,7 +219,7 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
       </label>
 
       <label className="mt-4 block text-[13px] font-semibold">
-        Hospital
+        {t("form.hospital")}
         <select
           className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           value={hospital}
@@ -109,7 +234,7 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
       </label>
 
       <label className="mt-4 block text-[13px] font-semibold">
-        Urgency
+        {t("form.urgency")}
         <select
           className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           value={urgency}
@@ -117,14 +242,14 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
         >
           {(Object.keys(URGENCY_LABELS) as Urgency[]).map((u) => (
             <option key={u} value={u}>
-              {URGENCY_LABELS[u]}
+              {urgencyLabel(u)}
             </option>
           ))}
         </select>
       </label>
 
       <label className="mt-4 block text-[13px] font-semibold">
-        Units needed
+        {t("form.units")}
         <input
           className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           type="number"
@@ -136,11 +261,11 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
       </label>
 
       <label className="mt-4 block text-[13px] font-semibold">
-        Your name
+        {t("form.yourName")}
         <input
           className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           type="text"
-          placeholder="e.g. Ahmed Raza"
+          placeholder={t("form.yourNamePlaceholder")}
           value={contactName}
           onChange={(e) => setContactName(e.target.value)}
         />
@@ -151,11 +276,9 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
         className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright px-4 py-3.5 font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98]"
       >
         <HeartPulse className="h-5 w-5" aria-hidden="true" />
-        Find donors
+        {t("form.findDonors")}
       </button>
-      <p className="mt-3 text-center text-xs text-muted">
-        Intake reads your words (Gemini when the key is set, a local parser otherwise) and fills the form.
-      </p>
+      <p className="mt-3 text-center text-xs text-muted">{t("form.intakeFoot")}</p>
     </form>
   );
 }

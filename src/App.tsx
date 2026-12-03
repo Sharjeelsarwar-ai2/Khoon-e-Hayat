@@ -7,13 +7,16 @@ import RejectedMatch from "./components/RejectedMatch";
 import EscalationTimer from "./components/EscalationTimer";
 import DonorCard from "./components/DonorCard";
 import HospitalDashboard from "./components/HospitalDashboard";
+import HospitalDesk from "./components/HospitalDesk";
 import { DonorPage, EscalationPage, HospitalPage, RejectedPage } from "./components/PanelPages";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
 import { distancesFromHospital } from "./lib/geo";
 import { rankDonors } from "./agents/matcher";
 import { buildContactMessage } from "./agents/coordinator";
 import { INITIAL_RADIUS_KM, MAX_RADIUS_KM, widenRadius } from "./agents/escalation";
-import type { EmergencyRequest, MatchResult } from "./types";
+import { LangProvider, useLang } from "./lib/i18n";
+import { DEMO_PRESETS, type DemoPreset } from "./lib/presets";
+import type { EmergencyRequest, MatchResult, RequestRecord } from "./types";
 
 type Stage =
   | "idle"
@@ -91,6 +94,15 @@ function usePanelPage(): PanelPage {
  * The donor registry is seeded demo data — no real people.
  */
 export default function App() {
+  return (
+    <LangProvider>
+      <AppInner />
+    </LangProvider>
+  );
+}
+
+function AppInner() {
+  const { t, lang, setLang, dir } = useLang();
   const panelPage = usePanelPage();
 
   // A panel page is its own view — start at the top when it opens.
@@ -107,6 +119,15 @@ export default function App() {
   const [confirmed, setConfirmed] = useState<MatchResult | null>(null);
   const [escalated, setEscalated] = useState(false);
   const runIdRef = useRef(0);
+  // Demo preset chosen in the navbar — fills the form and runs the pipeline.
+  const [preset, setPreset] = useState<{ draft: RequestDraft; key: number } | null>(null);
+  const presetKeyRef = useRef(0);
+  // Hospital Desk: every request submitted this session, latest first.
+  const [history, setHistory] = useState<RequestRecord[]>([]);
+
+  const updateRecord = useCallback((id: string, patch: Partial<RequestRecord>) => {
+    setHistory((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+  }, []);
 
   const verified = (matches ?? []).filter((m) => m.verified);
   const rejected = (matches ?? []).filter((m) => !m.verified);
@@ -132,14 +153,16 @@ export default function App() {
     setRadiusKm(radius);
     setMatches(results);
     setEscalated(true);
+    updateRecord(request.id, { status: "escalated", radiusKm: radius });
     if (remaining.length > 0) {
       setStage("coordinating");
       setRequest({ ...request, status: "escalated" });
     } else {
       setStage("no-donor");
       setRequest({ ...request, status: "no-donor-in-range" });
+      updateRecord(request.id, { status: "no-donor" });
     }
-  }, [request, matches, radiusKm, replies, stage]);
+  }, [request, matches, radiusKm, replies, stage, updateRecord]);
 
   const handleReply = (reply: "accepted" | "declined") => {
     if (!contacting || !request) return;
@@ -149,6 +172,7 @@ export default function App() {
       setConfirmed(contacting);
       setStage("confirmed");
       setRequest({ ...request, status: "donor-confirmed" });
+      updateRecord(request.id, { status: "confirmed", confirmedName: contacting.donor.name });
       return;
     }
     // Declined — if nobody uncontacted is left in this radius, escalate.
@@ -187,12 +211,38 @@ export default function App() {
     await sleep(500);
     if (runId !== runIdRef.current) return;
     const verifiedNow = results.filter((m) => m.verified);
+    const rejectedNow = results.filter((m) => !m.verified);
+    setHistory((prev) => [
+      {
+        id: req.id,
+        hospital: req.hospital,
+        bloodGroup: req.bloodGroup,
+        units: req.units,
+        urgency: req.urgency,
+        status: verifiedNow.length === 0 ? "no-donor" : "searching",
+        verifiedCount: verifiedNow.length,
+        rejectedCount: rejectedNow.length,
+        confirmedName: null,
+        radiusKm: INITIAL_RADIUS_KM,
+        createdAt: req.createdAt,
+      },
+      ...prev,
+    ]);
     if (verifiedNow.length === 0) {
       setStage("no-donor");
       setRequest({ ...req, status: "no-donor-in-range" });
       return;
     }
     setStage("coordinating");
+  };
+
+  /** A demo preset: fill the form and run the full pipeline from one click. */
+  const handlePreset = (presetId: string) => {
+    const p: DemoPreset | undefined = DEMO_PRESETS.find((x) => x.id === presetId);
+    if (!p) return;
+    presetKeyRef.current += 1;
+    setPreset({ draft: p.draft, key: presetKeyRef.current });
+    void handleSubmit(p.draft);
   };
 
   // ---- AgentTrace data ----
@@ -256,14 +306,14 @@ export default function App() {
   // ---- Panel pages: each of the four cards as its own small page ----
   if (panelPage === "rejected") {
     return (
-      <div id="top" className="min-h-screen w-full">
+      <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
         <RejectedPage rejected={rejected} totalRanked={(matches ?? []).length} />
       </div>
     );
   }
   if (panelPage === "escalation") {
     return (
-      <div id="top" className="min-h-screen w-full">
+      <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
         <EscalationPage
           startedAt={startedAt}
           confirmed={confirmed !== null}
@@ -276,7 +326,7 @@ export default function App() {
   }
   if (panelPage === "donor") {
     return (
-      <div id="top" className="min-h-screen w-full">
+      <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
         <DonorPage
           contacting={contacting}
           confirmed={confirmed}
@@ -287,13 +337,14 @@ export default function App() {
           declinedCount={declinedCount}
           verified={verified}
           replies={replies}
+          hospitalName={request?.hospital}
         />
       </div>
     );
   }
   if (panelPage === "hospital") {
     return (
-      <div id="top" className="min-h-screen w-full">
+      <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
         <HospitalPage
           request={request}
           verifiedCount={verified.length}
@@ -301,23 +352,68 @@ export default function App() {
           confirmed={confirmed}
           escalated={escalated}
           radiusKm={radiusKm}
+          history={history}
         />
       </div>
     );
   }
 
   return (
-    <div id="top" className="min-h-screen w-full">
+    <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
       {/* Sticky product navbar — logo, section nav, and the primary CTA. */}
       <nav className="sticky top-0 z-50 border-b border-line/70 bg-[#f6eee1]/85 backdrop-blur-md">
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#top" className="flex shrink-0 items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-br from-blood-bright via-blood to-blood-dark text-white shadow-glow">
               <Droplets className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
             </span>
-            <span className="font-display text-xl font-semibold tracking-tight">Khoon-e-Hayat</span>
+            <span className="font-display text-xl font-semibold tracking-tight">
+              {lang === "ur" ? "خونِ حیات" : "Khoon-e-Hayat"}
+            </span>
           </a>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {/* Demo preset — one click fills the form and runs the pipeline. */}
+            <label className="flex items-center gap-1.5">
+              <span className="sr-only">{t("nav.preset")}</span>
+              <select
+                aria-label={t("nav.preset")}
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) handlePreset(e.target.value);
+                }}
+                className="rounded-full border border-blood/25 bg-cream px-3 py-2 text-[13px] font-semibold text-blood-dark shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+              >
+                <option value="">{t("nav.presetPlaceholder")}</option>
+                {DEMO_PRESETS.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {lang === "ur" ? p.labelUr : p.labelEn}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {/* Language toggle — English / Urdu (RTL). */}
+            <span className="flex overflow-hidden rounded-full ring-1 ring-blood/25" role="group" aria-label="Language">
+              <button
+                type="button"
+                onClick={() => setLang("en")}
+                aria-pressed={lang === "en"}
+                className={`px-3 py-2 text-[13px] font-bold ${
+                  lang === "en" ? "bg-blood text-white" : "bg-cream text-blood-dark hover:bg-blood-soft"
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang("ur")}
+                aria-pressed={lang === "ur"}
+                className={`px-3 py-2 text-[13px] font-bold ${
+                  lang === "ur" ? "bg-blood text-white" : "bg-cream text-blood-dark hover:bg-blood-soft"
+                }`}
+              >
+                اردو
+              </button>
+            </span>
             <div
               aria-label="Sections"
               className="hidden items-center gap-1.5 rounded-full border border-blood/25 bg-blood/15 px-2 py-2 shadow-[0_10px_28px_-12px_rgb(185_28_28/0.45)] backdrop-blur-md md:flex"
@@ -326,32 +422,32 @@ export default function App() {
                 href="#request"
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
-                Request
+                {t("nav.request")}
               </a>
               <a
                 href="#map"
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
-                Live Map
+                {t("nav.liveMap")}
               </a>
               <a
                 href="#agents"
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
-                Agents
+                {t("nav.agents")}
               </a>
               <a
                 href="#hospital"
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
-                Hospital
+                {t("nav.hospital")}
               </a>
             </div>
             <a
               href="#request"
               className="shrink-0 rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgb(185_28_28/0.5)] transition-colors hover:bg-blood-dark"
             >
-              Request blood
+              {t("nav.requestBlood")}
             </a>
           </div>
         </div>
@@ -370,48 +466,49 @@ export default function App() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-blood" />
             </span>
-            DevFest 2026 Buildathon — Agents of Change
+            {t("hero.kicker")}
           </p>
-          <h1 className="mt-3 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">Khoon-e-Hayat</h1>
+          <h1 className="mt-3 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">
+            {t("hero.title")}
+          </h1>
           <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-base">
-            A family phones in at 2 AM — “O-negative needed, surgery in 2 hours” — and an agent team finds,
-            verifies, and confirms a donor before the family finishes panicking.
+            {t("hero.tagline")}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a
               href="#request"
               className="rounded-full bg-blood px-5 py-3 text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(185_28_28/0.55)] transition-colors hover:bg-blood-dark"
             >
-              Request blood now
+              {t("hero.ctaRequest")}
             </a>
             <a
               href="#how-it-works"
               className="rounded-full border border-blood/30 bg-cream px-5 py-3 text-[15px] font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
             >
-              See how it works
+              {t("hero.ctaHow")}
             </a>
           </div>
           <p className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
             <span>
-              <strong className="font-semibold text-ink">200</strong> donors in the demo registry
+              <strong className="font-semibold text-ink">200</strong> {t("hero.donors")}
             </span>
             <span aria-hidden="true" className="text-blood/50">
               ·
             </span>
             <span>
-              <strong className="font-semibold text-ink">5</strong> hospitals
+              <strong className="font-semibold text-ink">5</strong> {t("hero.hospitals")}
             </span>
             <span aria-hidden="true" className="text-blood/50">
               ·
             </span>
             <span>
-              <strong className="font-semibold text-ink">5</strong> live agents
+              <strong className="font-semibold text-ink">5</strong> {t("hero.agents")}
             </span>
             <span aria-hidden="true" className="text-blood/50">
               ·
             </span>
             <span>
-              <strong className="font-semibold text-ink">12/12</strong> validation
+              <strong className="font-semibold text-ink">12/12</strong> {t("hero.validation")}
             </span>
           </p>
         </header>
@@ -428,16 +525,22 @@ export default function App() {
         {/* The live product — the working app, front and centre. */}
         <main className="mt-8">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
-            Live product — try it now
+            {t("product.kicker")}
           </p>
           <div className="mt-3 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
-            <RequestForm onSubmit={handleSubmit} />
-            <LiveMap request={request} matches={matches} />
-            <AgentTrace activeIndex={activeIndex} completed={completed} details={details} statuses={statuses} />
+            <RequestForm onSubmit={handleSubmit} preset={preset} />
+            <LiveMap request={request} matches={matches} radiusKm={radiusKm} />
+            <AgentTrace
+              activeIndex={activeIndex}
+              completed={completed}
+              details={details}
+              statuses={statuses}
+              showDonorPhone={contacting !== null || confirmed !== null}
+            />
           </div>
         </main>
 
-        <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <RejectedMatch rejected={rejected} />
           <EscalationTimer
             startedAt={startedAt}
@@ -445,15 +548,6 @@ export default function App() {
             escalated={escalated}
             radiusKm={radiusKm}
             onEscalate={escalate}
-          />
-          <DonorCard
-            contacting={contacting}
-            confirmed={confirmed}
-            message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
-            onReply={handleReply}
-            queuePosition={contactedCount + 1}
-            queueTotal={verified.length}
-            declinedCount={declinedCount}
           />
           <HospitalDashboard
             request={request}
@@ -465,14 +559,109 @@ export default function App() {
           />
         </section>
 
+        {/* Donor phone — the end-to-end contact step, as a phone. */}
+        <section id="donor-phone" className="mt-14 scroll-mt-20">
+          <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+            <div>
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
+                {t("donorPhone.kicker")}
+              </p>
+              <h2 className="mt-1 font-display text-3xl leading-snug">{t("donorPhone.title")}</h2>
+              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+                {t("donorPhone.intro")}
+              </p>
+              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-blood-soft px-3 py-1.5 text-xs font-semibold text-blood ring-1 ring-blood/15">
+                {t("donorPhone.seeded")} · {t("donorPhone.agent4")}
+              </p>
+              <ul className="mt-5 space-y-2.5 text-sm leading-relaxed">
+                <li className="flex gap-2">
+                  <span className="font-semibold text-ink">{t("donorPhone.activeRequest")}:</span>
+                  <span className="text-muted">
+                    {request
+                      ? `${request.bloodGroup} · ${request.units} unit${request.units === 1 ? "" : "s"} · ${request.hospital}`
+                      : "—"}
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-ink">{t("donorPhone.contacting")}:</span>
+                  <span className="text-muted">
+                    {contacting
+                      ? `${contacting.donor.name} (${contacting.donor.bloodGroup}, ${contacting.distanceKm.toFixed(1)} km)`
+                      : confirmed
+                        ? `${confirmed.donor.name} — ${t("status.done")}`
+                        : "—"}
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-ink">{t("donorPhone.queue")}:</span>
+                  <span className="text-muted">
+                    {contacting || confirmed ? `${contactedCount + 1} / ${verified.length}` : "—"}
+                  </span>
+                </li>
+                <li className="flex gap-2">
+                  <span className="font-semibold text-ink">{t("donorPhone.verification")}:</span>
+                  <span className="text-muted">{t("donorPhone.verified3")}</span>
+                </li>
+              </ul>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <a
+                  href="#map"
+                  className="rounded-full border border-blood/30 bg-cream px-4 py-2.5 text-sm font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
+                >
+                  {t("donorPhone.return")}
+                </a>
+                <a
+                  href="#/donor"
+                  className="rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-blood-dark"
+                >
+                  {t("common.viewFull")}
+                </a>
+              </div>
+            </div>
+            <DonorCard
+              contacting={contacting}
+              confirmed={confirmed}
+              message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
+              onReply={handleReply}
+              queuePosition={contactedCount + 1}
+              queueTotal={verified.length}
+              declinedCount={declinedCount}
+              hospitalName={request?.hospital}
+            />
+          </div>
+        </section>
+
+        {/* Hospital Desk — the hospital's view: KPIs + the request table. */}
+        <section id="hospital-desk" className="mt-14 scroll-mt-20">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
+            {t("hospital.kicker")}
+          </p>
+          <h2 className="mt-1 font-display text-3xl leading-snug">Hospital Desk</h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+            What the receiving hospital sees: every request in this session, its live status, and the numbers
+            that matter — all from the real Matcher and pipeline, nothing invented.
+          </p>
+          <div className="mt-6">
+            <HospitalDesk
+              history={history}
+              verifiedCount={verified.length}
+              rejectedCount={rejected.length}
+              radiusKm={radiusKm}
+            />
+          </div>
+          <a
+            href="#/hospital"
+            className="mt-4 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
+          >
+            {t("common.viewFull")}
+          </a>
+        </section>
+
         {/* How it works — the five-agent pipeline, as a product tour. */}
         <section id="how-it-works" className="mt-14 scroll-mt-20">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">How it works</p>
-          <h2 className="mt-1 font-display text-3xl leading-snug">Five agents, one phone call</h2>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-            One request sets off the whole team. Each agent does one job, and every decision shows on screen —
-            nothing happens in the dark.
-          </p>
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("how.kicker")}</p>
+          <h2 className="mt-1 font-display text-3xl leading-snug">{t("how.title")}</h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{t("how.intro")}</p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {AGENT_CARDS.map((agent, i) => (
               <article key={agent.name} className="rounded-3xl border border-line bg-cream p-5 shadow-soft">
@@ -482,7 +671,9 @@ export default function App() {
                 <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
                   Step {i + 1}
                 </p>
-                <h3 className="mt-1 font-display text-xl">{agent.name}</h3>
+                <h3 className="mt-1 font-display text-xl">
+                  {t(`agent.${agent.name.toLowerCase()}`)}
+                </h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-muted">{agent.detail}</p>
               </article>
             ))}
@@ -491,12 +682,11 @@ export default function App() {
 
         {/* Why it matters — the scale of the problem, in verified numbers. */}
         <section id="impact" className="mt-14 scroll-mt-20 rounded-3xl bg-ink p-6 text-cream shadow-lift sm:p-8">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood-bright">Why it matters</p>
-          <h2 className="mt-1 font-display text-3xl leading-snug">Pakistan runs on replacement donors</h2>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-cream/70">
-            Most blood in Pakistan comes from a patient&apos;s own family, called in under pressure. A verified,
-            nearby donor — found in minutes, not hours — is the difference between a scramble and a plan.
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood-bright">
+            {t("impact.kicker")}
           </p>
+          <h2 className="mt-1 font-display text-3xl leading-snug">{t("impact.title")}</h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-cream/70">{t("impact.intro")}</p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {IMPACT_STATS.map((stat) => (
               <div key={stat.value} className="rounded-2xl border border-cream/15 bg-cream/5 p-5">
@@ -511,8 +701,7 @@ export default function App() {
           <p>
             All five agents live: Intake (free text, Gemini or local parser), Matcher + Verifier (real blood
             rules, 12/12 validation), Coordinator (donor-phone simulator), Escalation (radius widens on no
-            answer). Donor registry is seeded demo data — no real people, no real phone numbers; pin positions
-            are approximate within each donor&apos;s city.
+            answer). {t("footer.honesty")}
           </p>
           <p className="mt-2">Built for DevFest 2026 — Agents of Change.</p>
         </footer>
