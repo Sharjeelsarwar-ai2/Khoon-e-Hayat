@@ -35,12 +35,15 @@ html {
   scroll-behavior: smooth;
 }
 
-/* Nav anchors land with a little breathing room from the top. */
+/* Nav anchors land clear of the sticky navbar. */
 #request,
 #map,
 #agents,
-#hospital {
-  scroll-margin-top: 16px;
+#hospital,
+#how-it-works,
+#impact,
+#top {
+  scroll-margin-top: 84px;
 }
 
 body {

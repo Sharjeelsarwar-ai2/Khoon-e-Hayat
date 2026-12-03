@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Droplets } from "lucide-react";
+import { AlarmClock, Droplets, Inbox, PhoneCall, ShieldCheck, Users } from "lucide-react";
 import RequestForm, { type RequestDraft } from "./components/RequestForm";
 import AgentTrace, { type AgentStatus } from "./components/AgentTrace";
 import LiveMap from "./components/LiveMap";
@@ -41,6 +41,21 @@ const STATIC_DETAILS = [
   "Checks every pick — rejects bad matches on screen",
   "Contacts donors in priority order, books the slot",
   "No answer in time — widens the radius, alerts the desk",
+];
+
+const AGENT_CARDS = [
+  { name: "Intake", icon: Inbox, detail: STATIC_DETAILS[0] },
+  { name: "Matcher", icon: Users, detail: STATIC_DETAILS[1] },
+  { name: "Verifier", icon: ShieldCheck, detail: STATIC_DETAILS[2] },
+  { name: "Coordinator", icon: PhoneCall, detail: STATIC_DETAILS[3] },
+  { name: "Escalation", icon: AlarmClock, detail: STATIC_DETAILS[4] },
+];
+
+const IMPACT_STATS = [
+  { value: "5M+", label: "blood donations needed in Pakistan every year" },
+  { value: "<25%", label: "of donations are voluntary and unpaid" },
+  { value: "~100,000", label: "thalassemia major patients need a transfusion every 15 days" },
+  { value: "5,000–6,000", label: "babies born with beta-thalassemia major every year" },
 ];
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -208,111 +223,216 @@ export default function App() {
       : null;
 
   return (
-    <div className="mx-auto min-h-screen w-full max-w-7xl px-4 py-6 sm:px-6">
-      <div
-        className="mb-6 h-1 w-full rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright"
-        aria-hidden="true"
-      />
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex gap-3 sm:gap-4">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-blood-bright via-blood to-blood-dark text-white shadow-glow sm:h-12 sm:w-12">
-            <Droplets className="h-5 w-5 sm:h-6 sm:w-6" aria-hidden="true" />
-          </span>
-          <div>
-            <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-blood sm:text-[11px] sm:tracking-[0.16em]">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-blood" />
-              </span>
-              DevFest 2026 Buildathon — Agents of Change
-            </p>
-            <h1 className="font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">Khoon-e-Hayat</h1>
-            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-              A family phones in at 2 AM — “O-negative needed, surgery in 2 hours” — and an agent team finds,
-              verifies, and confirms a donor before the family finishes panicking.
-            </p>
+    <div id="top" className="min-h-screen w-full">
+      {/* Sticky product navbar — logo, section nav, and the primary CTA. */}
+      <nav className="sticky top-0 z-50 border-b border-line/70 bg-[#f6eee1]/85 backdrop-blur-md">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+          <a href="#top" className="flex shrink-0 items-center gap-2.5">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-br from-blood-bright via-blood to-blood-dark text-white shadow-glow">
+              <Droplets className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+            </span>
+            <span className="font-display text-xl font-semibold tracking-tight">Khoon-e-Hayat</span>
+          </a>
+          <div className="flex items-center gap-3">
+            <div
+              aria-label="Sections"
+              className="hidden items-center gap-1.5 rounded-full border border-blood/25 bg-blood/15 px-2 py-2 shadow-[0_10px_28px_-12px_rgb(185_28_28/0.45)] backdrop-blur-md md:flex"
+            >
+              <a
+                href="#request"
+                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
+              >
+                Request
+              </a>
+              <a
+                href="#map"
+                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
+              >
+                Live Map
+              </a>
+              <a
+                href="#agents"
+                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
+              >
+                Agents
+              </a>
+              <a
+                href="#hospital"
+                className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
+              >
+                Hospital
+              </a>
+            </div>
+            <a
+              href="#request"
+              className="shrink-0 rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgb(185_28_28/0.5)] transition-colors hover:bg-blood-dark"
+            >
+              Request blood
+            </a>
           </div>
         </div>
-        <nav
-          aria-label="Sections"
-          className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-blood/25 bg-blood/15 px-2 py-2 shadow-[0_10px_28px_-12px_rgb(185_28_28/0.45)] backdrop-blur-md"
-        >
-          <a
-            href="#request"
-            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
-          >
-            Request
-          </a>
-          <a
-            href="#map"
-            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
-          >
-            Live Map
-          </a>
-          <a
-            href="#agents"
-            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
-          >
-            Agents
-          </a>
-          <a
-            href="#hospital"
-            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
-          >
-            Hospital
-          </a>
-        </nav>
-      </header>
+      </nav>
 
-      {banner && (
-        <p
-          className="mt-5 rounded-2xl border border-blood/20 bg-linear-to-r from-blood-soft via-cream to-blood-soft px-5 py-3.5 text-sm shadow-soft"
-          role="status"
-        >
-          {banner}
-        </p>
-      )}
-
-      <main className="mt-6 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
-        <RequestForm onSubmit={handleSubmit} />
-        <LiveMap request={request} matches={matches} />
-        <AgentTrace activeIndex={activeIndex} completed={completed} details={details} statuses={statuses} />
-      </main>
-
-      <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <RejectedMatch rejected={rejected} />
-        <EscalationTimer
-          startedAt={startedAt}
-          confirmed={confirmed !== null}
-          escalated={escalated}
-          radiusKm={radiusKm}
-          onEscalate={escalate}
+      <div className="mx-auto w-full max-w-7xl px-4 sm:px-6">
+        <div
+          className="mt-6 h-1 w-full rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright"
+          aria-hidden="true"
         />
-        <DonorCard
-          contacting={contacting}
-          confirmed={confirmed}
-          message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
-          onReply={handleReply}
-          queuePosition={contactedCount + 1}
-          queueTotal={verified.length}
-          declinedCount={declinedCount}
-        />
-        <HospitalDashboard
-          request={request}
-          verifiedCount={verified.length}
-          rejectedCount={rejected.length}
-          confirmed={confirmed}
-          escalated={escalated}
-          radiusKm={radiusKm}
-        />
-      </section>
 
-      <footer className="mt-8 border-t border-line pt-5 text-[13px] leading-relaxed text-muted">
-        All five agents live: Intake (free text, Gemini or local parser), Matcher + Verifier (real blood
-        rules, 12/12 validation), Coordinator (donor-phone simulator), Escalation (radius widens on no
-        answer). Donor registry is seeded demo data — no real people, no real phone numbers; pin positions
-        are approximate within each donor&apos;s city.
-      </footer>
+        {/* Hero — the pitch: what it is, why now, and the way in. */}
+        <header className="pb-8 pt-8 sm:pt-10">
+          <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-blood sm:text-[11px] sm:tracking-[0.16em]">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-blood" />
+            </span>
+            DevFest 2026 Buildathon — Agents of Change
+          </p>
+          <h1 className="mt-3 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">Khoon-e-Hayat</h1>
+          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-base">
+            A family phones in at 2 AM — “O-negative needed, surgery in 2 hours” — and an agent team finds,
+            verifies, and confirms a donor before the family finishes panicking.
+          </p>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a
+              href="#request"
+              className="rounded-full bg-blood px-5 py-3 text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(185_28_28/0.55)] transition-colors hover:bg-blood-dark"
+            >
+              Request blood now
+            </a>
+            <a
+              href="#how-it-works"
+              className="rounded-full border border-blood/30 bg-cream px-5 py-3 text-[15px] font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
+            >
+              See how it works
+            </a>
+          </div>
+          <p className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
+            <span>
+              <strong className="font-semibold text-ink">200</strong> donors in the demo registry
+            </span>
+            <span aria-hidden="true" className="text-blood/50">
+              ·
+            </span>
+            <span>
+              <strong className="font-semibold text-ink">5</strong> hospitals
+            </span>
+            <span aria-hidden="true" className="text-blood/50">
+              ·
+            </span>
+            <span>
+              <strong className="font-semibold text-ink">5</strong> live agents
+            </span>
+            <span aria-hidden="true" className="text-blood/50">
+              ·
+            </span>
+            <span>
+              <strong className="font-semibold text-ink">12/12</strong> validation
+            </span>
+          </p>
+        </header>
+
+        {banner && (
+          <p
+            className="mt-2 rounded-2xl border border-blood/20 bg-linear-to-r from-blood-soft via-cream to-blood-soft px-5 py-3.5 text-sm shadow-soft"
+            role="status"
+          >
+            {banner}
+          </p>
+        )}
+
+        {/* The live product — the working app, front and centre. */}
+        <main className="mt-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
+            Live product — try it now
+          </p>
+          <div className="mt-3 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
+            <RequestForm onSubmit={handleSubmit} />
+            <LiveMap request={request} matches={matches} />
+            <AgentTrace activeIndex={activeIndex} completed={completed} details={details} statuses={statuses} />
+          </div>
+        </main>
+
+        <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <RejectedMatch rejected={rejected} />
+          <EscalationTimer
+            startedAt={startedAt}
+            confirmed={confirmed !== null}
+            escalated={escalated}
+            radiusKm={radiusKm}
+            onEscalate={escalate}
+          />
+          <DonorCard
+            contacting={contacting}
+            confirmed={confirmed}
+            message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
+            onReply={handleReply}
+            queuePosition={contactedCount + 1}
+            queueTotal={verified.length}
+            declinedCount={declinedCount}
+          />
+          <HospitalDashboard
+            request={request}
+            verifiedCount={verified.length}
+            rejectedCount={rejected.length}
+            confirmed={confirmed}
+            escalated={escalated}
+            radiusKm={radiusKm}
+          />
+        </section>
+
+        {/* How it works — the five-agent pipeline, as a product tour. */}
+        <section id="how-it-works" className="mt-14 scroll-mt-20">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">How it works</p>
+          <h2 className="mt-1 font-display text-3xl leading-snug">Five agents, one phone call</h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+            One request sets off the whole team. Each agent does one job, and every decision shows on screen —
+            nothing happens in the dark.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {AGENT_CARDS.map((agent, i) => (
+              <article key={agent.name} className="rounded-3xl border border-line bg-cream p-5 shadow-soft">
+                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-blood-soft text-blood">
+                  <agent.icon className="h-5 w-5" aria-hidden="true" />
+                </span>
+                <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
+                  Step {i + 1}
+                </p>
+                <h3 className="mt-1 font-display text-xl">{agent.name}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted">{agent.detail}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Why it matters — the scale of the problem, in verified numbers. */}
+        <section id="impact" className="mt-14 scroll-mt-20 rounded-3xl bg-ink p-6 text-cream shadow-lift sm:p-8">
+          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood-bright">Why it matters</p>
+          <h2 className="mt-1 font-display text-3xl leading-snug">Pakistan runs on replacement donors</h2>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-cream/70">
+            Most blood in Pakistan comes from a patient&apos;s own family, called in under pressure. A verified,
+            nearby donor — found in minutes, not hours — is the difference between a scramble and a plan.
+          </p>
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {IMPACT_STATS.map((stat) => (
+              <div key={stat.value} className="rounded-2xl border border-cream/15 bg-cream/5 p-5">
+                <p className="font-display text-4xl text-white">{stat.value}</p>
+                <p className="mt-2 text-sm leading-relaxed text-cream/70">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <footer className="mt-14 border-t border-line py-6 text-[13px] leading-relaxed text-muted">
+          <p>
+            All five agents live: Intake (free text, Gemini or local parser), Matcher + Verifier (real blood
+            rules, 12/12 validation), Coordinator (donor-phone simulator), Escalation (radius widens on no
+            answer). Donor registry is seeded demo data — no real people, no real phone numbers; pin positions
+            are approximate within each donor&apos;s city.
+          </p>
+          <p className="mt-2">Built for DevFest 2026 — Agents of Change.</p>
+        </footer>
+      </div>
     </div>
   );
 }
