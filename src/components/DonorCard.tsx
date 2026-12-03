@@ -4,6 +4,7 @@ import type { MatchResult } from "../types";
 import { useLang } from "../lib/i18n";
 import { confirmationSentence, speak, warmUpVoices } from "../lib/speech";
 import { startRing, stopRing } from "../lib/ringtone";
+import Avatar from "./boardui/Avatar";
 
 export interface DonorCardProps {
   /** The donor the Coordinator is contacting right now (simulator). */
@@ -112,27 +113,33 @@ export default function DonorCard({
 
   return (
     <div>
-      {/* Phone frame — dark ink bezel, sand screen, in the app's own palette. */}
-      <div className="mx-auto w-full max-w-[360px] rounded-[2.5rem] bg-ink p-2.5 shadow-lift">
-        <div className="overflow-hidden rounded-[2rem] bg-[#f6eee1]">
+      {/* Phone frame — Gemini's full phone: dark slate gradient bezel,
+          very large corner radius, ~370px wide, with a black notch pill
+          at the top of the screen. The call itself stays ours (blood-red
+          header, real ring + TTS) — not a WhatsApp chat. */}
+      <div className="mx-auto w-full max-w-[370px] rounded-[3rem] bg-gradient-to-b from-slate-800 to-slate-950 p-3 shadow-lift">
+        <div className="flex min-h-[560px] flex-col overflow-hidden rounded-[2.3rem] bg-subtle">
           {/* Call header — blood red, the Coordinator's identity. */}
-          <div className="flex items-center gap-3 bg-blood px-4 py-3 text-white">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold ring-1 ring-white/30">
-              KH
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-bold">{t("donorPhone.dispatch")}</span>
-              <span className="block truncate text-[11px] text-white/75">
-                {t("donorPhone.verifiedCoord")}
+          <div className="bg-blood px-4 pb-3 pt-2 text-white">
+            <span className="mx-auto mb-2.5 block h-5 w-24 rounded-full bg-slate-950" aria-hidden="true" />
+            <span className="flex items-center gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold ring-1 ring-white/30">
+                KH
               </span>
-            </span>
-            <span className="shrink-0 rounded-full bg-white/15 px-2 py-0.5 text-[11px] font-semibold tabular-nums">
-              {now}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold">{t("donorPhone.dispatch")}</span>
+                <span className="block truncate text-[11px] text-white/75">
+                  {t("donorPhone.verifiedCoord")}
+                </span>
+              </span>
+              <span className="shrink-0 rounded-md bg-white/15 px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums">
+                {now}
+              </span>
             </span>
           </div>
 
           {/* Call body. */}
-          <div className="flex min-h-[300px] flex-col px-4 py-5">
+          <div className="flex min-h-[360px] flex-1 flex-col px-4 py-5">
             {active ? (
               <>
                 {/* Donor avatar — pulsing rings while the phone rings. */}
@@ -146,9 +153,13 @@ export default function DonorCard({
                       />
                     </>
                   )}
-                  <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-blood text-2xl font-bold text-white shadow-glow ring-4 ring-blood-soft">
-                    {initials}
-                  </span>
+                  {/* BoardUI Avatar (initials disc) with the pulsing rings. */}
+                  <Avatar
+                    size="lg"
+                    tint="blood"
+                    initials={initials}
+                    className="relative shadow-glow ring-4 ring-blood-soft"
+                  />
                 </div>
                 <p className="mt-3 text-center font-display text-2xl leading-snug">{active.donor.name}</p>
                 <p className="mt-0.5 text-center text-sm font-semibold text-blood">

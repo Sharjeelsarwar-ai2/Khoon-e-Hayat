@@ -1,18 +1,22 @@
-import { AlarmClock, Check, Inbox, PhoneCall, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AlarmClock, Inbox, PhoneCall, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { useLang } from "../lib/i18n";
+import Chip, { type ChipColor } from "./boardui/Chip";
+import Counter from "./boardui/Counter";
 
 type AgentStep = {
   key: "intake" | "matcher" | "verifier" | "coordinator" | "escalation";
-  detail: string;
   icon: LucideIcon;
+  /** Colour of the agent's label pill (Gemini's per-agent colours). */
+  labelColor: ChipColor;
 };
 
 const STEPS: AgentStep[] = [
-  { key: "intake", detail: "Parses the request — group, hospital, urgency, units", icon: Inbox },
-  { key: "matcher", detail: "Ranks donors by compatibility, distance, last donation", icon: Users },
-  { key: "verifier", detail: "Checks every pick — rejects bad matches on screen", icon: ShieldCheck },
-  { key: "coordinator", detail: "Contacts donors in priority order, books the slot", icon: PhoneCall },
-  { key: "escalation", detail: "No answer in time — widens the radius, alerts the desk", icon: AlarmClock },
+  { key: "intake", icon: Inbox, labelColor: "slate" },
+  { key: "matcher", icon: Users, labelColor: "emerald" },
+  { key: "verifier", icon: ShieldCheck, labelColor: "rose" },
+  { key: "coordinator", icon: PhoneCall, labelColor: "amber" },
+  { key: "escalation", icon: AlarmClock, labelColor: "teal" },
 ];
 
 export type AgentStatus = "waiting" | "queued" | "working" | "done";
@@ -22,122 +26,311 @@ export interface AgentTraceProps {
   activeIndex: number;
   /** The pipeline ran to its end (confirmed, or no donor in range). */
   completed: boolean;
-  /** Per-agent detail text — overrides the static description. */
+  /** Per-agent detail text — the grey line under each title. */
   details: string[];
   /** Per-agent status. */
   statuses: AgentStatus[];
-  /** Show the "Open Donor Phone" jump when the Coordinator is in the spotlight. */
+  /** Short dynamic title per agent (e.g. "Parsed O- (2u) @ AKUH Karachi"). Falls back to the agent name. */
+  titles?: string[];
+  /** Whether the escalation has fired in this run. */
+  escalated?: boolean;
+  /** ms timestamp when the request started; drives the execution time. */
+  startedAt?: number | null;
+  /** Show the "Open Donor Phone" jump when the Coordinator is working. */
   showDonorPhone?: boolean;
   /** Switch the product view to the Donor Phone (instead of an anchor). */
   onOpenDonorPhone?: () => void;
 }
 
+type OrchEvent = {
+  key: string;
+  time: Date;
+  agentIndex: number;
+  title: string;
+  detail: string;
+  status: AgentStatus;
+};
+
+function fmtClock(d: Date): string {
+  return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+}
+
 /**
- * Agent activity — a VERTICAL timeline, so anyone can see the agents
- * working step by step, top to bottom. Each agent is a row: icon,
- * name, live status, and what it is doing right now. The agent that
- * is working is highlighted in blood red with a pulsing dot; finished
- * agents get a green check; waiting ones stay muted. The Coordinator
- * row carries the "Open Donor Phone" jump when it is working.
+ * Multi-Agent Orchestration — the Gemini panel, wired to our real
+ * pipeline. A vertical white card: heading + subtitle, Pipeline /
+ * Activity tabs, a 5-step pipeline strip, an execution row, then one
+ * entry per agent (timestamp + coloured label pill + status pill,
+ * bold title, grey detail). The Activity tab shows the same events
+ * as a timeline, newest first. Every time and count is real: the
+ * timestamps are when the UI saw each agent move, the execution time
+ * is measured from the request start to the Coordinator starting,
+ * and the Activity count is the number of agents that have run.
+ * Status colours: Completed = emerald, In Progress = amber,
+ * Monitoring = teal, Armed = emerald, Escalated = rose.
  */
 export default function AgentTrace({
   activeIndex,
-  completed,
   details,
   statuses,
+  titles,
+  escalated = false,
+  startedAt = null,
   showDonorPhone,
   onOpenDonorPhone,
 }: AgentTraceProps) {
   const { t } = useLang();
   const isIdle = activeIndex === -1;
+  const [tab, setTab] = useState<"pipeline" | "activity">("pipeline");
+  const [events, setEvents] = useState<OrchEvent[]>([]);
+  const [agentTimes, setAgentTimes] = useState<Record<number, Date>>({});
+  const [executionMs, setExecutionMs] = useState<number | null>(null);
+  const prevStartedAt = useRef<number | null | undefined>(undefined);
 
-  const statusLabel = (s: AgentStatus) =>
-    s === "waiting"
-      ? t("status.waiting")
-      : s === "queued"
-        ? t("status.queued")
-        : s === "working"
-          ? t("status.working")
-          : t("status.done");
+  // A new request starts a new trace — clear the old events/times.
+  useEffect(() => {
+    if (startedAt !== prevStartedAt.current) {
+      prevStartedAt.current = startedAt;
+      setEvents([]);
+      setAgentTimes({});
+      setExecutionMs(null);
+    }
+  }, [startedAt]);
+
+  // Record an event + a start time whenever an agent moves to
+  // working/done. The execution time is measured when the
+  // Coordinator first starts working (the pipeline has run through
+  // Intake → Matcher → Verifier by then).
+  useEffect(() => {
+    setEvents((prev) => {
+      const additions: OrchEvent[] = [];
+      statuses.forEach((s, i) => {
+        if (s === "working" || s === "done") {
+          const key = `${i}:${s}`;
+          if (!prev.some((e) => e.key === key) && !additions.some((e) => e.key === key)) {
+            additions.push({
+              key,
+              time: new Date(),
+              agentIndex: i,
+              title: titles?.[i] ?? t(`agent.${STEPS[i].key}`),
+              detail: details[i],
+              status: s,
+            });
+          }
+        }
+      });
+      return additions.length > 0 ? [...prev, ...additions] : prev;
+    });
+    setAgentTimes((prev) => {
+      const next = { ...prev };
+      let changed = false;
+      statuses.forEach((s, i) => {
+        if ((s === "working" || s === "done") && !next[i]) {
+          next[i] = new Date();
+          changed = true;
+        }
+      });
+      return changed ? next : prev;
+    });
+    if (statuses[3] === "working" && startedAt) {
+      setExecutionMs((prev) => prev ?? Date.now() - startedAt);
+    }
+  }, [statuses, details, titles, startedAt, t]);
+
+  const statusOf = (i: number, s: AgentStatus): { label: string; color: ChipColor } => {
+    if (i === 4) {
+      // Once the escalation has fired in this run, the agent stays
+      // "Escalated" — even after the pipeline returns to coordinating
+      // in the wider radius. It never goes back to Armed/Monitoring.
+      if (escalated || s === "working") return { label: t("orchestration.escalated"), color: "rose" };
+      if (s === "done") return { label: t("orchestration.completed"), color: "emerald" };
+      // Queued while the pipeline runs: early stages it is only
+      // monitoring the countdown; once a donor is being contacted the
+      // countdown is armed and will widen if nobody confirms.
+      if (s === "queued" && activeIndex !== -1)
+        return activeIndex <= 2
+          ? { label: t("orchestration.monitoring"), color: "teal" }
+          : { label: t("orchestration.armed"), color: "emerald" };
+      return { label: t("status.waiting"), color: "neutral" };
+    }
+    if (s === "done") return { label: t("orchestration.completed"), color: "emerald" };
+    if (s === "working") return { label: t("orchestration.inProgress"), color: "amber" };
+    if (s === "queued") return { label: t("status.queued"), color: "neutral" };
+    return { label: t("status.waiting"), color: "neutral" };
+  };
+
+  // Activity: the latest event per agent, newest first.
+  const activityEvents = (() => {
+    const latest = new Map<number, OrchEvent>();
+    for (const e of events) latest.set(e.agentIndex, e);
+    return [...latest.values()].sort((a, b) => b.time.getTime() - a.time.getTime());
+  })();
+
+  const executionLabel =
+    executionMs === null ? "—" : `${(executionMs / 1000).toFixed(1)}s`;
+
+  const entryCard = (i: number, time?: Date, eventTitle?: string, eventDetail?: string) => {
+    const step = STEPS[i];
+    const status = statuses[i];
+    const { label, color } = statusOf(i, status);
+    const isActive = i === activeIndex;
+    const Icon = step.icon;
+    return (
+      <li key={step.key} className="rounded-xl border border-line bg-white p-3">
+        <span className="flex items-center gap-2">
+          <span className="font-mono text-[11px] tabular-nums text-muted">
+            {time ? fmtClock(time) : "—"}
+          </span>
+          <Chip variant="caption" color={step.labelColor}>
+            {t(`agent.${step.key}`)}
+          </Chip>
+          <Chip variant="bold" color={color} className="ml-auto">
+            {label}
+          </Chip>
+        </span>
+        <span className="mt-2 flex items-center gap-2">
+          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-ink/5 text-muted">
+            <Icon className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1 text-sm font-bold leading-snug">
+            {eventTitle ?? titles?.[i] ?? t(`agent.${step.key}`)}
+          </span>
+        </span>
+        <span className="mt-1 block text-xs leading-relaxed text-muted">
+          {eventDetail ?? details[i]}
+        </span>
+        {showDonorPhone && step.key === "coordinator" && isActive && (
+          <button
+            type="button"
+            onClick={onOpenDonorPhone}
+            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
+          >
+            {t("agents.openDonorPhone")}
+          </button>
+        )}
+      </li>
+    );
+  };
 
   return (
-    <section id="agents" className="rounded-3xl border border-line bg-cream p-6 shadow-soft" aria-label="Agent trace">
-      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("agents.kicker")}</p>
-      <h2 className="mt-1 font-display text-2xl leading-snug">{t("agents.heading")}</h2>
-      <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-muted">
-        {isIdle ? t("agents.idle") : completed ? t("agents.complete") : t("agents.running")}
-      </p>
+    <section
+      id="agents"
+      className="rounded-2xl border border-line bg-white shadow-soft"
+      aria-label={t("orchestration.title")}
+    >
+      <div className="flex items-start justify-between gap-3 px-5 pt-5">
+        <div>
+          <h2 className="text-[15px] font-bold leading-tight">{t("orchestration.title")}</h2>
+          <p className="mt-0.5 text-xs text-muted">{t("orchestration.subtitle")}</p>
+        </div>
+        {/* Pipeline / Activity pill tabs (BoardUI pill-tab pattern). */}
+        <div
+          className="flex shrink-0 items-center gap-1 rounded-full bg-subtle p-1 ring-1 ring-line"
+          role="tablist"
+          aria-label={t("orchestration.title")}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "pipeline"}
+            onClick={() => setTab("pipeline")}
+            className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              tab === "pipeline" ? "bg-white text-ink shadow-soft" : "text-muted hover:text-blood"
+            }`}
+          >
+            {t("orchestration.pipeline")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "activity"}
+            onClick={() => setTab("activity")}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+              tab === "activity" ? "bg-white text-ink shadow-soft" : "text-muted hover:text-blood"
+            }`}
+          >
+            {t("orchestration.activity")}
+            <Counter>{activityEvents.length}</Counter>
+          </button>
+        </div>
+      </div>
 
-      {/* Vertical activity timeline — one row per agent, top to bottom. */}
-      <ol className="relative mt-5 space-y-3">
-        <span className="absolute bottom-6 left-[22px] top-6 w-px bg-line" aria-hidden="true" />
-        {STEPS.map((step, i) => {
-          const status = statuses[i];
-          const isActive = i === activeIndex;
-          const isDone = status === "done";
-          const Icon = step.icon;
-          return (
-            <li
-              key={step.key}
-              className={`relative flex gap-3 rounded-2xl p-3 transition ${
-                isActive ? "bg-blood-soft/70 ring-1 ring-blood/15" : ""
-              }`}
-            >
-              <span className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-sm">
-                <span
-                  className={`flex h-11 w-11 items-center justify-center rounded-2xl ${
-                    isActive
-                      ? "bg-blood text-white shadow-glow"
-                      : isDone
-                        ? "bg-ok text-white"
-                        : "bg-white text-muted ring-1 ring-line"
-                  }`}
-                >
-                  {isDone && !isActive ? (
-                    <Check className="h-5 w-5" aria-hidden="true" />
-                  ) : (
-                    <Icon className="h-5 w-5" aria-hidden="true" />
-                  )}
-                </span>
-                {isActive && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
-                    <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-blood ring-2 ring-cream" />
-                  </span>
-                )}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm font-bold">
-                    {i + 1}. {t(`agent.${step.key}`)}
+      {tab === "pipeline" ? (
+        <>
+          {/* 5-step pipeline strip — numbered circles joined by lines. */}
+          <ol className="flex items-start px-5 pt-4" aria-label={t("orchestration.pipeline")}>
+            {STEPS.map((step, i) => {
+              const status = statuses[i];
+              const isDone = status === "done";
+              const isActive = i === activeIndex;
+              const prevDone = i > 0 && statuses[i - 1] === "done";
+              return (
+                <li key={step.key} className="flex min-w-0 flex-1 flex-col items-center">
+                  <span className="relative flex w-full items-center justify-center">
+                    {i > 0 && (
+                      <span
+                        className={`absolute right-1/2 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
+                          prevDone ? "bg-emerald-500" : "bg-line"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    {i < STEPS.length - 1 && (
+                      <span
+                        className={`absolute left-1/2 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
+                          isDone ? "bg-emerald-500" : "bg-line"
+                        }`}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span
+                      className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
+                        isDone
+                          ? "bg-emerald-600 text-white"
+                          : isActive
+                            ? "bg-blood text-white shadow-glow"
+                            : "bg-white text-muted ring-1 ring-line"
+                      }`}
+                    >
+                      {i + 1}
+                    </span>
                   </span>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
-                      isActive
-                        ? "bg-blood text-white"
-                        : isDone
-                          ? "bg-ok/10 text-ok"
-                          : "bg-ink/5 text-muted"
+                    className={`mt-1.5 text-center text-[10px] font-semibold leading-tight ${
+                      isActive ? "text-blood" : "text-muted"
                     }`}
                   >
-                    {statusLabel(status)}
+                    {t(`agent.${step.key}`)}
                   </span>
-                </span>
-                <span className="mt-1 block text-sm leading-relaxed text-muted">{details[i]}</span>
-                {showDonorPhone && step.key === "coordinator" && isActive && (
-                  <button
-                    type="button"
-                    onClick={onOpenDonorPhone}
-                    className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
-                  >
-                    {t("agents.openDonorPhone")}
-                  </button>
-                )}
-              </span>
+                </li>
+              );
+            })}
+          </ol>
+          {/* Execution row — real measured time, and the sync pill. */}
+          <div className="flex items-center justify-between gap-2 border-b border-line px-5 pb-3 pt-3 text-xs">
+            <p className="text-muted">
+              {t("orchestration.execution")}{" "}
+              <span className="font-mono font-bold text-ink tabular-nums">{executionLabel}</span>{" "}
+              <span className="text-muted">· {t("orchestration.target")}</span>
+            </p>
+            <Chip variant="bold" color="emerald">
+              {t("orchestration.synced")}
+            </Chip>
+          </div>
+          <ol className="max-h-[460px] space-y-2.5 overflow-y-auto px-5 py-4">
+            {STEPS.map((_, i) => entryCard(i, agentTimes[i]))}
+          </ol>
+        </>
+      ) : (
+        <ol className="max-h-[460px] space-y-2.5 overflow-y-auto px-5 py-4">
+          {activityEvents.length === 0 ? (
+            <li className="rounded-xl border border-line bg-subtle px-4 py-5 text-center text-sm text-muted">
+              {isIdle ? t("agents.idle") : t("orchestration.activityEmpty")}
             </li>
-          );
-        })}
-      </ol>
+          ) : (
+            activityEvents.map((e) => entryCard(e.agentIndex, e.time, e.title, e.detail))
+          )}
+        </ol>
+      )}
     </section>
   );
 }

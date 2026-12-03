@@ -50,6 +50,8 @@ export interface RequestRecord {
   verifiedCount: number;
   rejectedCount: number;
   confirmedName: string | null;
+  /** ETA in minutes, set when a donor confirms (from the donor's real distance). */
+  etaMin?: number | null;
   radiusKm: number;
   createdAt: string; // ISO timestamp
 }

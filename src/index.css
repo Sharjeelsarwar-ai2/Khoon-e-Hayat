@@ -3,7 +3,9 @@
 /*
  * Khoon-e-Hayat — urgent but calm, premium.
  * Deep red accent on a clean off-white / ink base.
- * No purple, no rainbow gradient.
+ * Tokens follow the Gemini reference: flat #F8F7F4 page, pure white
+ * cards, hairline borders, subtle #F4F2ED panels. No purple, no
+ * rainbow gradient.
  */
 @theme {
   --color-blood: #b91c1c;
@@ -11,12 +13,13 @@
   --color-blood-dark: #7f1d1d;
   --color-blood-soft: #fef2f2;
   --color-blood-wash: #fdecec;
-  --color-paper: #faf8f3;
-  --color-cream: #fffdf9;
-  --color-ink: #0a1418;
-  --color-muted: #5b6670;
-  --color-line: #e5e0d8;
-  --color-ok: #166534;
+  --color-paper: #f8f7f4;
+  --color-cream: #ffffff;
+  --color-subtle: #f4f2ed;
+  --color-ink: #0b1120;
+  --color-muted: #475569;
+  --color-line: rgb(15 23 42 / 0.085);
+  --color-ok: #047857;
   --color-warn: #b45309;
 
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -49,16 +52,45 @@ html {
 }
 
 body {
-  background-color: #f6eee1;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E"),
-    radial-gradient(900px 480px at 8% -10%, rgb(185 28 28 / 0.11), transparent 60%),
-    radial-gradient(720px 420px at 96% 6%, rgb(220 38 38 / 0.07), transparent 60%),
-    radial-gradient(860px 620px at 50% 112%, rgb(180 83 9 / 0.08), transparent 62%),
-    radial-gradient(rgb(10 20 24 / 0.07) 1px, transparent 1.4px);
-  background-size: auto, auto, auto, auto, 26px 26px;
+  /* Flat solid warm off-white — the Gemini canvas. No texture, no
+     gradient, no dot grid on the page itself. */
+  background-color: #f8f7f4;
   color: var(--color-ink);
   font-family: var(--font-sans);
+}
+
+/*
+ * Live ECG line (header pill) — the waveform draws itself left to
+ * right, holds, fades, and restarts, like a monitor trace. The path
+ * is ~67 units long, so the dash covers it exactly.
+ */
+@keyframes ecg-draw {
+  0% {
+    stroke-dashoffset: 67;
+    opacity: 1;
+  }
+  55% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  80% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: 0;
+    opacity: 0;
+  }
+}
+.ecg-draw-path {
+  stroke-dasharray: 67;
+  animation: ecg-draw 3s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ecg-draw-path {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Faint street-grid surface for the map panel (pre-Leaflet). */
@@ -77,7 +109,11 @@ body {
  * Pin/hospital markers are divIcons (pure HTML/CSS, no image assets).
  */
 .leaflet-container {
-  background: #0a1418;
+  /* Gemini's map canvas: pale beige with a faint dot grid, shown
+     while the OpenStreetMap tiles load. */
+  background-color: #f2f0eb;
+  background-image: radial-gradient(#d5d2c8 1px, transparent 1px);
+  background-size: 22px 22px;
   font: inherit;
 }
 .leaflet-container img {

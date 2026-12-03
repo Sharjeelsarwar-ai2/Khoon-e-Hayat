@@ -8,6 +8,8 @@ import EscalationTimer from "./components/EscalationTimer";
 import DonorCard from "./components/DonorCard";
 import HospitalDashboard from "./components/HospitalDashboard";
 import HospitalDesk from "./components/HospitalDesk";
+import EcgPill from "./components/EcgPill";
+import Counter from "./components/boardui/Counter";
 import { DonorPage, EscalationPage, HospitalPage, RejectedPage } from "./components/PanelPages";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
 import { distancesFromHospital } from "./lib/geo";
@@ -61,6 +63,20 @@ const IMPACT_STATS = [
   { value: "~100,000", label: "thalassemia major patients need a transfusion every 15 days" },
   { value: "5,000–6,000", label: "babies born with beta-thalassemia major every year" },
 ];
+
+/** Short hospital codes for the orchestration titles (AKUH, SKMCH, …). */
+const HOSPITAL_SHORT: Record<string, string> = {
+  "Aga Khan University Hospital": "AKUH Karachi",
+  "Shaukat Khanum Memorial Hospital": "SKMCH Lahore",
+  "Allied Hospital": "Allied Faisalabad",
+  "DHQ Hospital Gojra": "DHQ Gojra",
+  "Services Hospital": "Services Lahore",
+};
+
+/** City driving, ~30 km/h — an honest estimate, labelled as one. */
+function etaMinutes(distanceKm: number): number {
+  return Math.max(5, Math.round((distanceKm / 30) * 60));
+}
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
 
@@ -186,7 +202,11 @@ function AppInner() {
       setConfirmed(contacting);
       setStage("confirmed");
       setRequest({ ...request, status: "donor-confirmed" });
-      updateRecord(request.id, { status: "confirmed", confirmedName: contacting.donor.name });
+      updateRecord(request.id, {
+        status: "confirmed",
+        confirmedName: contacting.donor.name,
+        etaMin: etaMinutes(contacting.distanceKm),
+      });
       return;
     }
     // Declined — if nobody uncontacted is left in this radius, escalate.
@@ -275,6 +295,20 @@ function AppInner() {
     void handleSubmit(p.draft);
   };
 
+  /** Inspect a Desk row on the Live Map — switch to Live Dispatch and
+      re-run that request's pipeline for real (a new run, not a replay). */
+  const handleInspectRecord = (record: RequestRecord) => {
+    setView("dispatch");
+    document.getElementById("product")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    void handleSubmit({
+      bloodGroup: record.bloodGroup,
+      hospital: record.hospital,
+      units: record.units,
+      urgency: record.urgency,
+      contactName: "Family member",
+    });
+  };
+
   // ---- AgentTrace data ----
   const activeIndex = STAGE_INDEX[stage];
   const completed = stage === "confirmed" || stage === "no-donor";
@@ -322,6 +356,30 @@ function AppInner() {
       : confirmed
         ? "Not needed — donor confirmed in time"
         : "Standing by — fires if no donor confirms in time",
+  ];
+
+  // Short dynamic titles for the orchestration entries (Gemini's
+  // "Parsed O- (2u) @ AKUH Karachi" style) — all from real state.
+  const titles = [
+    request
+      ? `Parsed ${request.bloodGroup} (${request.units}u) @ ${HOSPITAL_SHORT[request.hospital] ?? request.hospital}`
+      : t("agent.intake"),
+    matches
+      ? `Scored ${verified.length} verified donor${verified.length === 1 ? "" : "s"}`
+      : t("agent.matcher"),
+    matches
+      ? `${verified.length} cleared · ${rejected.length} rejected`
+      : t("agent.verifier"),
+    confirmed
+      ? `Confirmed: ${confirmed.donor.name}`
+      : contacting
+        ? `Contacting ${contacting.donor.name}`
+        : t("agent.coordinator"),
+    escalated
+      ? `Radius widened to ${radiusKm} km`
+      : confirmed
+        ? "Stood down — donor confirmed in time"
+        : "Monitoring the countdown",
   ];
 
   const banner =
@@ -394,9 +452,10 @@ function AppInner() {
 
   return (
     <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
-      {/* Top header — logo, the ONE tab bar (centred, like Gemini),
-          scenario picker, language. No bottom nav bar. */}
-      <nav className="sticky top-0 z-50 border-b border-line/70 bg-[#f6eee1]/85 backdrop-blur-md">
+      {/* Top header — white, hairline border (Gemini's header): logo,
+          the live ECG pill, the ONE tab bar (centred), scenario picker,
+          language. No bottom nav bar. */}
+      <nav className="sticky top-0 z-50 border-b border-line bg-white">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#top" className="flex shrink-0 items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-br from-blood-bright via-blood to-blood-dark text-white shadow-glow">
@@ -405,6 +464,9 @@ function AppInner() {
             <span className="font-display text-xl font-semibold tracking-tight">
               {lang === "ur" ? "خونِ حیات" : "Khoon-e-Hayat"}
             </span>
+            {/* Live ECG pill — the heartbeat line beside the wordmark.
+                Green + LOCKED once a donor confirms. */}
+            <EcgPill locked={confirmed !== null} />
           </a>
           {/* View switcher — the ONE tab bar, centred in the header like
               Gemini. Each tab opens a dedicated page. Styled like
@@ -413,7 +475,7 @@ function AppInner() {
           <div
             role="tablist"
             aria-label={t("view.switcher")}
-            className="order-3 flex w-full items-center gap-1 rounded-full border border-line bg-[#ece7dc] p-1 shadow-soft sm:order-none sm:w-auto"
+            className="order-3 flex w-full items-center gap-1 rounded-full bg-subtle p-1 ring-1 ring-line sm:order-none sm:w-auto"
           >
             {(
               [
@@ -437,9 +499,7 @@ function AppInner() {
                   <Icon className={`h-4 w-4 ${isActive ? "text-blood" : "text-muted"}`} aria-hidden="true" />
                   {label}
                   {key === "phone" && (contacting || confirmed) && (
-                    <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-blood-bright text-[11px] font-bold text-white ring-2 ring-white">
-                      1
-                    </span>
+                    <Counter className="absolute -right-1 -top-1 ring-2 ring-white">1</Counter>
                   )}
                 </button>
               );
@@ -618,6 +678,9 @@ function AppInner() {
                 completed={completed}
                 details={details}
                 statuses={statuses}
+                titles={titles}
+                escalated={escalated}
+                startedAt={startedAt}
                 showDonorPhone={contacting !== null || confirmed !== null}
                 onOpenDonorPhone={() => switchView("phone")}
               />
@@ -642,96 +705,91 @@ function AppInner() {
             </section>
           </div>
           {view === "phone" && (
-            <section id="donor-phone" className="mt-4">
-              <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
-            <div>
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
-                {t("donorPhone.kicker")}
-              </p>
-              <h2 className="mt-1 font-display text-3xl leading-snug">{t("donorPhone.title")}</h2>
-              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-                {t("donorPhone.intro")}
-              </p>
-              <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-blood-soft px-3 py-1.5 text-xs font-semibold text-blood ring-1 ring-blood/15">
-                {t("donorPhone.seeded")} · {t("donorPhone.agent4")}
-              </p>
-              <ul className="mt-5 space-y-2.5 text-sm leading-relaxed">
-                <li className="flex gap-2">
-                  <span className="font-semibold text-ink">{t("donorPhone.activeRequest")}:</span>
-                  <span className="text-muted">
-                    {request
-                      ? `${request.bloodGroup} · ${request.units} unit${request.units === 1 ? "" : "s"} · ${request.hospital}`
-                      : "—"}
-                  </span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-semibold text-ink">{t("donorPhone.contacting")}:</span>
-                  <span className="text-muted">
-                    {contacting
-                      ? `${contacting.donor.name} (${contacting.donor.bloodGroup}, ${contacting.distanceKm.toFixed(1)} km)`
-                      : confirmed
-                        ? `${confirmed.donor.name} — ${t("status.done")}`
-                        : "—"}
-                  </span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-semibold text-ink">{t("donorPhone.queue")}:</span>
-                  <span className="text-muted">
-                    {contacting || confirmed ? `${contactedCount + 1} / ${verified.length}` : "—"}
-                  </span>
-                </li>
-                <li className="flex gap-2">
-                  <span className="font-semibold text-ink">{t("donorPhone.verification")}:</span>
-                  <span className="text-muted">{t("donorPhone.verified3")}</span>
-                </li>
-              </ul>
-              <div className="mt-5 flex flex-wrap gap-3">
-                <button
-                  type="button"
-                  onClick={() => switchView("dispatch")}
-                  className="rounded-full border border-blood/30 bg-cream px-4 py-2.5 text-sm font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
-                >
-                  {t("donorPhone.return")}
-                </button>
-                <a
-                  href="#/donor"
-                  className="rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-blood-dark"
-                >
-                  {t("common.viewFull")}
-                </a>
+            <section id="donor-phone" className="mx-auto mt-4 max-w-5xl py-2">
+              <div className="grid items-start gap-6 md:grid-cols-12">
+                {/* Explainer card — the "Seeded simulator" badge, the
+                    heading, the honest intro, the live details box, and
+                    the return button. */}
+                <div className="rounded-2xl border border-line bg-white p-5 shadow-soft md:col-span-5">
+                  <p className="flex items-center justify-between gap-2">
+                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                      {t("donorPhone.seeded")}
+                    </span>
+                    <span className="font-mono text-xs font-semibold text-muted">
+                      {t("donorPhone.agent4")}
+                    </span>
+                  </p>
+                  <h2 className="mt-4 text-lg font-extrabold leading-tight tracking-tight">
+                    {t("donorPhone.title")}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{t("donorPhone.intro")}</p>
+                  <div className="mt-4 space-y-2.5 rounded-xl border border-line bg-subtle p-3.5 text-xs">
+                    <p className="flex justify-between gap-2">
+                      <span className="text-muted">{t("donorPhone.activeRequest")}:</span>
+                      <span className="font-mono font-bold text-blood">
+                        {request
+                          ? `${request.bloodGroup} · ${request.units}u · ${HOSPITAL_SHORT[request.hospital] ?? request.hospital}`
+                          : "—"}
+                      </span>
+                    </p>
+                    <p className="flex justify-between gap-2">
+                      <span className="text-muted">{t("donorPhone.contacting")}:</span>
+                      <span className="font-bold text-ink">
+                        {contacting
+                          ? contacting.donor.name
+                          : confirmed
+                            ? confirmed.donor.name
+                            : "—"}
+                      </span>
+                    </p>
+                    <p className="flex justify-between gap-2">
+                      <span className="text-muted">{t("donorPhone.queue")}:</span>
+                      <span className="font-mono text-ink">
+                        {contacting || confirmed ? `${contactedCount + 1} of ${verified.length} verified` : "—"}
+                      </span>
+                    </p>
+                    <p className="flex justify-between gap-2">
+                      <span className="text-muted">{t("donorPhone.verification")}:</span>
+                      <span className="font-bold text-emerald-700">{t("donorPhone.verified3")}</span>
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => switchView("dispatch")}
+                    className="mt-4 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:bg-subtle"
+                  >
+                    {t("donorPhone.return")}
+                  </button>
+                </div>
+                {/* The full phone — the real incoming call lives here. */}
+                <div className="flex justify-center md:col-span-7">
+                  <DonorCard
+                    contacting={contacting}
+                    confirmed={confirmed}
+                    message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
+                    onReply={handleReply}
+                    queuePosition={contactedCount + 1}
+                    queueTotal={verified.length}
+                    declinedCount={declinedCount}
+                    hospitalName={request?.hospital}
+                  />
+                </div>
               </div>
-            </div>
-            <DonorCard
-              contacting={contacting}
-              confirmed={confirmed}
-              message={contacting && request ? buildContactMessage(contacting.donor, request) : ""}
-              onReply={handleReply}
-              queuePosition={contactedCount + 1}
-              queueTotal={verified.length}
-              declinedCount={declinedCount}
-              hospitalName={request?.hospital}
-            />
-          </div>
             </section>
           )}
           {view === "desk" && (
             <section id="hospital-desk" className="mt-4">
-              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
-                {t("hospital.kicker")}
-              </p>
-              <h2 className="mt-1 font-display text-3xl leading-snug">Hospital Desk</h2>
-              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-                What the receiving hospital sees: every request in this session, its live status, and the numbers
-                that matter — all from the real Matcher and pipeline, nothing invented.
-              </p>
-              <div className="mt-6">
-                <HospitalDesk
-                  history={history}
-                  verifiedCount={verified.length}
-                  rejectedCount={rejected.length}
-                  radiusKm={radiusKm}
-                />
-              </div>
+              {/* Gemini's Desk page has no separate header card — the
+                  KPI strip comes first, then the table card (which
+                  carries its own heading), then the National Context
+                  strip. All inside HospitalDesk. */}
+              <HospitalDesk
+                history={history}
+                verifiedCount={verified.length}
+                rejectedCount={rejected.length}
+                radiusKm={radiusKm}
+                onInspect={handleInspectRecord}
+              />
               <a
                 href="#/hospital"
                 className="mt-4 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
