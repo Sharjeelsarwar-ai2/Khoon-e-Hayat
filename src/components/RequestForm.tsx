@@ -34,9 +34,11 @@ export interface RequestFormProps {
   onSubmit: (draft: RequestDraft) => void;
   /** A demo preset chosen in the navbar — fills the form when `key` changes. */
   preset?: { draft: RequestDraft; key: number } | null;
+  /** A pipeline is running — the submit button is disabled until it resolves. */
+  submitting?: boolean;
 }
 
-export default function RequestForm({ onSubmit, preset }: RequestFormProps) {
+export default function RequestForm({ onSubmit, preset, submitting = false }: RequestFormProps) {
   const { t } = useLang();
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O-");
   const [hospital, setHospital] = useState(SEEDED_HOSPITALS[0].name);
@@ -273,10 +275,11 @@ export default function RequestForm({ onSubmit, preset }: RequestFormProps) {
 
       <button
         type="submit"
-        className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright px-4 py-3.5 font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98]"
+        disabled={submitting}
+        className="mt-6 flex w-full items-center justify-center gap-2 rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright px-4 py-3.5 font-semibold text-white shadow-glow transition hover:brightness-110 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100"
       >
         <HeartPulse className="h-5 w-5" aria-hidden="true" />
-        {t("form.findDonors")}
+        {submitting ? t("form.findingDonors") : t("form.findDonors")}
       </button>
       <p className="mt-3 text-center text-xs text-muted">{t("form.intakeFoot")}</p>
     </form>

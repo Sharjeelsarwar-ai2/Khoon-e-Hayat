@@ -124,6 +124,15 @@ function AppInner() {
   const presetKeyRef = useRef(0);
   // Hospital Desk: every request submitted this session, latest first.
   const [history, setHistory] = useState<RequestRecord[]>([]);
+  // Product view — like the Gemini app, the Donor Phone and Hospital
+  // Desk are separate views, NOT sections on the main screen. The main
+  // screen is Live Dispatch only.
+  type ProductView = "dispatch" | "phone" | "desk";
+  const [view, setView] = useState<ProductView>("dispatch");
+  const switchView = (v: ProductView) => {
+    setView(v);
+    document.getElementById("product")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
 
   const updateRecord = useCallback((id: string, patch: Partial<RequestRecord>) => {
     setHistory((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
@@ -181,6 +190,22 @@ function AppInner() {
   };
 
   const handleSubmit = async (draft: RequestDraft) => {
+    // Duplicate guard: a preset auto-submits, and a second click on
+    // "Find donors" (or the same preset) while that request is still
+    // active would create a second, identical request + Desk row.
+    // An identical active request is a no-op; a different request
+    // still cancels the old one via the runId guard below.
+    const activeStages = ["intake", "matching", "verifying", "coordinating", "escalating"];
+    if (
+      request &&
+      activeStages.includes(stage) &&
+      request.bloodGroup === draft.bloodGroup &&
+      request.hospital === draft.hospital &&
+      request.units === draft.units &&
+      request.urgency === draft.urgency
+    ) {
+      return;
+    }
     const runId = ++runIdRef.current;
     const req: EmergencyRequest = {
       ...draft,
@@ -300,7 +325,11 @@ function AppInner() {
         ? `${confirmed.donor.name} confirmed — ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital}. Donor en route.`
         : stage === "no-donor"
           ? `No verified donor in range for ${request.bloodGroup} at ${request.hospital} — the radius was widened to ${radiusKm} km and still nobody could come. The hospital desk has been alerted.`
-          : `Request received: ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital}, ${request.urgency}. The Matcher found ${verified.length} verified donor${verified.length === 1 ? "" : "s"} within ${radiusKm} km — the map shows them.`
+          : stage === "intake"
+            ? `Reading the request — ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital}.`
+            : stage === "matching"
+              ? `Matching donors near ${request.hospital} — the Matcher is checking blood group, distance and eligibility.`
+              : `Request received: ${request.bloodGroup}, ${request.units} unit${request.units === 1 ? "" : "s"}, ${request.hospital}, ${request.urgency}. The Matcher found ${verified.length} verified donor${verified.length === 1 ? "" : "s"} within ${radiusKm} km — the map shows them.`
       : null;
 
   // ---- Panel pages: each of the four cards as its own small page ----
@@ -420,24 +449,28 @@ function AppInner() {
             >
               <a
                 href="#request"
+                onClick={() => setView("dispatch")}
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
                 {t("nav.request")}
               </a>
               <a
                 href="#map"
+                onClick={() => setView("dispatch")}
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
                 {t("nav.liveMap")}
               </a>
               <a
                 href="#agents"
+                onClick={() => setView("dispatch")}
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
                 {t("nav.agents")}
               </a>
               <a
                 href="#hospital"
+                onClick={() => setView("dispatch")}
                 className="rounded-full bg-[#f6eee1] px-4 py-2 text-sm font-medium text-blood-dark shadow-sm transition-colors hover:bg-blood hover:text-white"
               >
                 {t("nav.hospital")}
@@ -445,6 +478,7 @@ function AppInner() {
             </div>
             <a
               href="#request"
+              onClick={() => setView("dispatch")}
               className="shrink-0 rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-8px_rgb(185_28_28/0.5)] transition-colors hover:bg-blood-dark"
             >
               {t("nav.requestBlood")}
@@ -523,45 +557,85 @@ function AppInner() {
         )}
 
         {/* The live product — the working app, front and centre. */}
-        <main className="mt-8">
+        <main id="product" className="mt-8 scroll-mt-20">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
             {t("product.kicker")}
           </p>
-          <div className="mt-3 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
-            <RequestForm onSubmit={handleSubmit} preset={preset} />
-            <LiveMap request={request} matches={matches} radiusKm={radiusKm} />
-            <AgentTrace
-              activeIndex={activeIndex}
-              completed={completed}
-              details={details}
-              statuses={statuses}
-              showDonorPhone={contacting !== null || confirmed !== null}
-            />
+          {/* View switcher — Live Dispatch is the main screen; the Donor
+              Phone and Hospital Desk are separate views, not sections. */}
+          <div
+            role="tablist"
+            aria-label={t("view.switcher")}
+            className="mt-3 inline-flex flex-wrap items-center gap-1 rounded-full border border-line bg-cream p-1 shadow-soft"
+          >
+            {(
+              [
+                ["dispatch", t("view.dispatch")],
+                ["phone", t("view.phone")],
+                ["desk", t("view.desk")],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={view === key}
+                onClick={() => setView(key)}
+                className={`relative rounded-full px-4 py-2 text-sm font-semibold transition ${
+                  view === key ? "bg-blood text-white shadow-glow" : "text-muted hover:text-blood"
+                }`}
+              >
+                {label}
+                {key === "phone" && (contacting || confirmed) && (
+                  <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-blood-bright text-[11px] font-bold text-white ring-2 ring-cream">
+                    1
+                  </span>
+                )}
+              </button>
+            ))}
           </div>
-        </main>
-
-        <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <RejectedMatch rejected={rejected} />
-          <EscalationTimer
-            startedAt={startedAt}
-            confirmed={confirmed !== null}
-            escalated={escalated}
-            radiusKm={radiusKm}
-            onEscalate={escalate}
-          />
-          <HospitalDashboard
-            request={request}
-            verifiedCount={verified.length}
-            rejectedCount={rejected.length}
-            confirmed={confirmed}
-            escalated={escalated}
-            radiusKm={radiusKm}
-          />
-        </section>
-
-        {/* Donor phone — the end-to-end contact step, as a phone. */}
-        <section id="donor-phone" className="mt-14 scroll-mt-20">
-          <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
+          {/* Live Dispatch — kept mounted across view switches (hidden, not
+              unmounted) because the Leaflet map breaks if it is destroyed
+              and recreated on every tab switch. */}
+          <div className={view === "dispatch" ? "" : "hidden"}>
+            <div className="mt-4 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
+              <RequestForm
+                onSubmit={handleSubmit}
+                preset={preset}
+                submitting={["intake", "matching", "verifying", "coordinating", "escalating"].includes(stage)}
+              />
+              <LiveMap request={request} matches={matches} radiusKm={radiusKm} visible={view === "dispatch"} />
+              <AgentTrace
+                activeIndex={activeIndex}
+                completed={completed}
+                details={details}
+                statuses={statuses}
+                showDonorPhone={contacting !== null || confirmed !== null}
+                onOpenDonorPhone={() => switchView("phone")}
+              />
+            </div>
+            <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <RejectedMatch rejected={rejected} />
+              <EscalationTimer
+                startedAt={startedAt}
+                confirmed={confirmed !== null}
+                escalated={escalated}
+                radiusKm={radiusKm}
+                onEscalate={escalate}
+              />
+              <HospitalDashboard
+                request={request}
+                verifiedCount={verified.length}
+                rejectedCount={rejected.length}
+                confirmed={confirmed}
+                escalated={escalated}
+                radiusKm={radiusKm}
+              />
+            </section>
+          </div>
+          {view === "phone" && (
+            <section id="donor-phone" className="mt-4">
+              <div className="grid items-start gap-6 lg:grid-cols-[1fr_400px]">
             <div>
               <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
                 {t("donorPhone.kicker")}
@@ -604,12 +678,13 @@ function AppInner() {
                 </li>
               </ul>
               <div className="mt-5 flex flex-wrap gap-3">
-                <a
-                  href="#map"
+                <button
+                  type="button"
+                  onClick={() => switchView("dispatch")}
                   className="rounded-full border border-blood/30 bg-cream px-4 py-2.5 text-sm font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
                 >
                   {t("donorPhone.return")}
-                </a>
+                </button>
                 <a
                   href="#/donor"
                   className="rounded-full bg-blood px-4 py-2.5 text-sm font-semibold text-white shadow-glow transition-colors hover:bg-blood-dark"
@@ -629,33 +704,35 @@ function AppInner() {
               hospitalName={request?.hospital}
             />
           </div>
-        </section>
-
-        {/* Hospital Desk — the hospital's view: KPIs + the request table. */}
-        <section id="hospital-desk" className="mt-14 scroll-mt-20">
-          <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
-            {t("hospital.kicker")}
-          </p>
-          <h2 className="mt-1 font-display text-3xl leading-snug">Hospital Desk</h2>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-            What the receiving hospital sees: every request in this session, its live status, and the numbers
-            that matter — all from the real Matcher and pipeline, nothing invented.
-          </p>
-          <div className="mt-6">
-            <HospitalDesk
-              history={history}
-              verifiedCount={verified.length}
-              rejectedCount={rejected.length}
-              radiusKm={radiusKm}
-            />
-          </div>
-          <a
-            href="#/hospital"
-            className="mt-4 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
-          >
-            {t("common.viewFull")}
-          </a>
-        </section>
+            </section>
+          )}
+          {view === "desk" && (
+            <section id="hospital-desk" className="mt-4">
+              <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
+                {t("hospital.kicker")}
+              </p>
+              <h2 className="mt-1 font-display text-3xl leading-snug">Hospital Desk</h2>
+              <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
+                What the receiving hospital sees: every request in this session, its live status, and the numbers
+                that matter — all from the real Matcher and pipeline, nothing invented.
+              </p>
+              <div className="mt-6">
+                <HospitalDesk
+                  history={history}
+                  verifiedCount={verified.length}
+                  rejectedCount={rejected.length}
+                  radiusKm={radiusKm}
+                />
+              </div>
+              <a
+                href="#/hospital"
+                className="mt-4 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
+              >
+                {t("common.viewFull")}
+              </a>
+            </section>
+          )}
+        </main>
 
         {/* How it works — the five-agent pipeline, as a product tour. */}
         <section id="how-it-works" className="mt-14 scroll-mt-20">

@@ -71,7 +71,7 @@ export default function HospitalDesk({ history, verifiedCount, rejectedCount, ra
         </div>
         {history.length === 0 ? (
           <p className="px-5 py-6 text-sm leading-relaxed text-muted">
-            No requests yet. Submit a request — or pick a demo preset — and it appears here with its live
+            No requests yet. Submit a request — or pick a scenario — and it appears here with its live
             status, verified count, and confirmed donor.
           </p>
         ) : (

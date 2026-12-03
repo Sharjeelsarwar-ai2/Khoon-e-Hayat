@@ -28,6 +28,8 @@ export interface AgentTraceProps {
   statuses: AgentStatus[];
   /** Show the "Open Donor Phone" jump when the Coordinator is in the spotlight. */
   showDonorPhone?: boolean;
+  /** Switch the product view to the Donor Phone (instead of an anchor). */
+  onOpenDonorPhone?: () => void;
 }
 
 /**
@@ -38,7 +40,14 @@ export interface AgentTraceProps {
  * agent-card list. The layout is the approved one — only the data
  * driving it is live now.
  */
-export default function AgentTrace({ activeIndex, completed, details, statuses, showDonorPhone }: AgentTraceProps) {
+export default function AgentTrace({
+  activeIndex,
+  completed,
+  details,
+  statuses,
+  showDonorPhone,
+  onOpenDonorPhone,
+}: AgentTraceProps) {
   const { t } = useLang();
   const spotlightIndex = activeIndex === -1 ? 0 : activeIndex;
   const current = STEPS[spotlightIndex];
@@ -106,12 +115,13 @@ export default function AgentTrace({ activeIndex, completed, details, statuses, 
         </div>
         <p className="mt-3 text-sm leading-relaxed text-muted">{details[spotlightIndex]}</p>
         {showDonorPhone && current.key === "coordinator" && (
-          <a
-            href="#donor-phone"
+          <button
+            type="button"
+            onClick={onOpenDonorPhone}
             className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
           >
             {t("agents.openDonorPhone")}
-          </a>
+          </button>
         )}
       </div>
 

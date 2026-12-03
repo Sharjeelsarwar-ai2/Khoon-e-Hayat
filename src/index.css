@@ -83,6 +83,11 @@ body {
 .leaflet-container img {
   max-width: none !important;
 }
+/* Zoom control sits below the top badge row (LIVE MAP / OpenStreetMap),
+   so it never overlaps the badges. */
+.leaflet-top.leaflet-left {
+  top: 44px;
+}
 .khoon-pin-dot {
   display: block;
   width: 10px;

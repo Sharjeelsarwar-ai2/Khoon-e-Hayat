@@ -34,6 +34,6 @@ export function buildContactMessage(donor: Donor, request: EmergencyRequest): st
     `of ${request.bloodGroup} blood — ${URGENCY_PHRASE[request.urgency]}. ` +
     `Hi ${donor.name.split(" ")[0]}, you are the nearest verified ${request.bloodGroup} donor ` +
     `(${donor.area}, ${donor.city}). Reply YES if you can come, or NO if you can't. ` +
-    `(Demo message — no real SMS sent.)`
+    `(Sample message — no real SMS sent.)`
   );
 }

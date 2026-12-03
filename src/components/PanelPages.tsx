@@ -255,7 +255,7 @@ export function DonorPage({
         )}
         <p className="mt-4 text-[13px] leading-relaxed text-muted">
           The Coordinator works down this list in order. A decline moves to the next donor; when the list
-          runs out, Escalation widens the radius. Seeded demo donors — no real people, no real phone
+          runs out, Escalation widens the radius. Seeded donors — no real people, no real phone
           numbers.
         </p>
       </div>
@@ -344,7 +344,7 @@ export function HospitalPage({
       <p className="mt-4 flex items-center gap-2 rounded-2xl bg-ok/10 px-4 py-3 text-sm font-semibold text-ok ring-1 ring-ok/25">
         <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
         <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
-        Every confirmation on this page is a demo — a seeded donor, never a real person.
+        Every confirmation on this page is simulated — a seeded donor, never a real person.
       </p>
     </PageShell>
   );

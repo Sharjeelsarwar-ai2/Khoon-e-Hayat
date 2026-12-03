@@ -1,7 +1,9 @@
-import { useState } from "react";
-import { Check, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Phone, PhoneOff } from "lucide-react";
 import type { MatchResult } from "../types";
 import { useLang } from "../lib/i18n";
+import { confirmationSentence, speak, warmUpVoices } from "../lib/speech";
+import { startRing, stopRing } from "../lib/ringtone";
 
 export interface DonorCardProps {
   /** The donor the Coordinator is contacting right now (simulator). */
@@ -23,15 +25,23 @@ function etaMinutes(distanceKm: number): number {
   return Math.max(5, Math.round((distanceKm / 30) * 60));
 }
 
+function formatCallTime(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
 /**
- * Donor-phone simulator — a phone-frame chat, not a plain card.
- * The donor sees the Coordinator's alert as a chat message (the way a
- * real dispatch reaches a phone), then answers with Accept or Decline.
- * Accept shows their reply bubble and a Slot Confirmed note; decline
- * moves the Coordinator to the next verified donor.
+ * Donor-phone simulator — a REAL incoming call, not a chat.
+ * When the Coordinator contacts a donor, the donor's phone RINGS:
+ * a full incoming-call screen with the donor's name, the request, and
+ * Accept / Decline. Accept answers the call — the donor confirms, the
+ * app reads the confirmation out loud (English in English mode, Urdu
+ * in Urdu mode), and the call timer runs while the donor is on the way.
+ * Decline ends the call and the Coordinator rings the next donor.
  *
- * The donor is seeded demo data; the reply is the demo's own choice,
- * never a real person's confirmation. The chat is styled in the app's
+ * The donor is seeded data; the reply is the simulator's own choice,
+ * never a real person's confirmation. The call is styled in the app's
  * own blood-red / sand palette — no WhatsApp green, no new colours.
  */
 export default function DonorCard({
@@ -44,17 +54,68 @@ export default function DonorCard({
   declinedCount,
   hospitalName,
 }: DonorCardProps) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   // Chat timestamps — fixed once when the phone first renders.
   const [now] = useState(() => new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   const active = confirmed ?? contacting;
+  // Call state: ringing until the donor answers, connected after Accept.
+  const [callConnected, setCallConnected] = useState(false);
+  const [callSeconds, setCallSeconds] = useState(0);
+  const contactingId = contacting?.donor.id ?? null;
+
+  // A new donor being contacted = a new incoming call (ringing again).
+  useEffect(() => {
+    setCallConnected(false);
+    setCallSeconds(0);
+  }, [contactingId]);
+
+  // Ring while the call is incoming; stop on answer, decline, or confirm.
+  useEffect(() => {
+    warmUpVoices();
+    if (contacting && !confirmed && !callConnected) {
+      startRing();
+    } else {
+      stopRing();
+    }
+    return () => stopRing();
+  }, [contacting, confirmed, callConnected]);
+
+  // Call timer — runs while the call is connected.
+  useEffect(() => {
+    if (!callConnected) return;
+    const id = setInterval(() => setCallSeconds((s) => s + 1), 1000);
+    return () => clearInterval(id);
+  }, [callConnected]);
+
+  const answerCall = () => {
+    if (!contacting) return;
+    stopRing();
+    setCallConnected(true);
+    const eta = etaMinutes(contacting.distanceKm);
+    speak(confirmationSentence(contacting.donor.name, hospitalName ?? "", eta, lang), lang);
+    onReply("accepted");
+  };
+
+  const declineCall = () => {
+    stopRing();
+    onReply("declined");
+  };
+
+  const initials = active
+    ? active.donor.name
+        .split(" ")
+        .map((part) => part[0])
+        .slice(0, 2)
+        .join("")
+        .toUpperCase()
+    : "";
 
   return (
     <div>
       {/* Phone frame — dark ink bezel, sand screen, in the app's own palette. */}
       <div className="mx-auto w-full max-w-[360px] rounded-[2.5rem] bg-ink p-2.5 shadow-lift">
         <div className="overflow-hidden rounded-[2rem] bg-[#f6eee1]">
-          {/* Chat header — blood red, the Coordinator's identity. */}
+          {/* Call header — blood red, the Coordinator's identity. */}
           <div className="flex items-center gap-3 bg-blood px-4 py-3 text-white">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-sm font-bold ring-1 ring-white/30">
               KH
@@ -70,47 +131,58 @@ export default function DonorCard({
             </span>
           </div>
 
-          {/* Chat body. */}
-          <div className="flex min-h-[300px] flex-col gap-3 px-4 py-4">
-            <p className="self-center rounded-full bg-ink/5 px-3 py-1 text-[11px] font-semibold text-muted">
-              {t("donorPhone.today")}
-            </p>
-
+          {/* Call body. */}
+          <div className="flex min-h-[300px] flex-col px-4 py-5">
             {active ? (
               <>
-                {/* Incoming alert bubble — the message the donor sees. */}
-                <div className="max-w-[92%] self-start rounded-2xl rounded-tl-sm bg-white px-3.5 py-2.5 shadow-sm ring-1 ring-line">
-                  <p className="text-[11px] font-bold uppercase tracking-wide text-blood">
-                    {t("donorPhone.urgent")} · {active.donor.bloodGroup}
-                  </p>
-                  <p className="mt-1 text-[13px] leading-relaxed text-ink">{message}</p>
-                  <p className="mt-1 text-right text-[10px] text-muted tabular-nums">{now}</p>
+                {/* Donor avatar — pulsing rings while the phone rings. */}
+                <div className="relative mx-auto mt-2 flex h-24 w-24 items-center justify-center">
+                  {!confirmed && !callConnected && (
+                    <>
+                      <span className="absolute inset-0 animate-ping rounded-full bg-blood/25" aria-hidden="true" />
+                      <span
+                        className="absolute inset-0 animate-ping rounded-full bg-blood/15 [animation-delay:0.5s]"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                  <span className="relative flex h-20 w-20 items-center justify-center rounded-full bg-blood text-2xl font-bold text-white shadow-glow ring-4 ring-blood-soft">
+                    {initials}
+                  </span>
                 </div>
-
-                {confirmed ? (
+                <p className="mt-3 text-center font-display text-2xl leading-snug">{active.donor.name}</p>
+                <p className="mt-0.5 text-center text-sm font-semibold text-blood">
+                  {active.donor.bloodGroup} · {active.donor.area}, {active.donor.city}
+                </p>
+                {confirmed || callConnected ? (
                   <>
-                    {/* Donor's reply bubble. */}
-                    <div className="max-w-[92%] self-end rounded-2xl rounded-tr-sm bg-ok px-3.5 py-2.5 text-white shadow-sm">
-                      <p className="text-[13px] leading-relaxed">{t("donorPhone.onWay")}</p>
-                      <p className="mt-1 text-right text-[10px] text-white/75 tabular-nums">
-                        {now} ✓✓
-                      </p>
-                    </div>
-                    <p className="self-center rounded-2xl bg-ok/10 px-3 py-2 text-center text-[12px] font-semibold leading-relaxed text-ok ring-1 ring-ok/25">
+                    <p className="mt-2 text-center text-sm font-semibold text-ok">
+                      {t("call.connected")} · {formatCallTime(callSeconds)}
+                    </p>
+                    <p className="mt-1 text-center text-[13px] leading-relaxed text-muted">
+                      {t("donorPhone.onWay")}
+                    </p>
+                    <p className="mt-2 self-center rounded-2xl bg-ok/10 px-3 py-2 text-center text-[12px] font-semibold leading-relaxed text-ok ring-1 ring-ok/25">
                       {t("donorPhone.slotConfirmed", { h: hospitalName ?? "" })}
                     </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="self-center text-center text-[11px] font-semibold text-muted">
-                      {t("donorPhone.contacting")} · {queuePosition} / {queueTotal}
-                      {declinedCount > 0 ? ` · ${declinedCount} declined` : ""}
-                    </p>
-                    <p className="self-center text-[11px] text-muted">
+                    <p className="mt-3 text-center text-[12px] text-muted">
                       {t("donorPhone.eta", {
                         km: active.distanceKm.toFixed(1),
                         min: etaMinutes(active.distanceKm),
                       })}
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="mt-2 text-center text-sm font-semibold text-blood">
+                      {t("call.incoming")}
+                    </p>
+                    <p className="mx-auto mt-3 max-w-[280px] rounded-2xl bg-white px-3.5 py-2.5 text-center text-[13px] leading-relaxed text-ink shadow-sm ring-1 ring-line">
+                      {message}
+                    </p>
+                    <p className="mt-3 text-center text-[11px] font-semibold text-muted">
+                      {t("donorPhone.contacting")} · {queuePosition} / {queueTotal}
+                      {declinedCount > 0 ? ` · ${declinedCount} declined` : ""}
                     </p>
                   </>
                 )}
@@ -122,24 +194,30 @@ export default function DonorCard({
             )}
           </div>
 
-          {/* Reply buttons — only while a donor is being contacted. */}
+          {/* Call buttons — only while a donor is being contacted. */}
           {contacting && !confirmed && (
-            <div className="flex gap-2 border-t border-line bg-cream px-4 py-3">
+            <div className="flex items-end justify-around border-t border-line bg-cream px-6 py-4">
               <button
                 type="button"
-                onClick={() => onReply("accepted")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ok px-3 py-2.5 text-[13px] font-semibold text-white transition hover:brightness-110 active:scale-[0.98]"
+                onClick={declineCall}
+                aria-label={t("donorPhone.decline")}
+                className="flex flex-col items-center gap-1.5 transition active:scale-95"
               >
-                <Check className="h-4 w-4" aria-hidden="true" />
-                {t("donorPhone.accept")}
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-blood text-white shadow-glow">
+                  <PhoneOff className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="text-xs font-semibold text-blood">{t("donorPhone.decline")}</span>
               </button>
               <button
                 type="button"
-                onClick={() => onReply("declined")}
-                className="flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ink/5 px-3 py-2.5 text-[13px] font-semibold text-ink ring-1 ring-line transition hover:bg-ink/10 active:scale-[0.98]"
+                onClick={answerCall}
+                aria-label={t("donorPhone.accept")}
+                className="flex flex-col items-center gap-1.5 transition active:scale-95"
               >
-                <X className="h-4 w-4" aria-hidden="true" />
-                {t("donorPhone.decline")}
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-ok text-white shadow-glow">
+                  <Phone className="h-6 w-6" aria-hidden="true" />
+                </span>
+                <span className="text-xs font-semibold text-ok">{t("donorPhone.accept")}</span>
               </button>
             </div>
           )}
