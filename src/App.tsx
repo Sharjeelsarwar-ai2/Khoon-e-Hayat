@@ -670,9 +670,6 @@ function AppInner() {
                       </span>
                       {t("hero.live")}
                     </span>
-                    <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 sm:text-[11px] sm:tracking-[0.16em]">
-                      {t("hero.kicker")}
-                    </span>
                   </p>
                   <h1 className="mt-3 font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl">
                     {t("hero.title")}
@@ -926,12 +923,7 @@ function AppInner() {
         </section>
 
         <footer className="mt-14 border-t border-line py-6 text-[13px] leading-relaxed text-muted">
-          <p>
-            All five agents live: Intake (free text, Gemini or local parser), Matcher + Verifier (real blood
-            rules, 12/12 validation), Coordinator (donor-phone simulator), Escalation (radius widens on no
-            answer). {t("footer.honesty")}
-          </p>
-          <p className="mt-2">Built for DevFest 2026 — Agents of Change.</p>
+          <p>{t("footer.honesty")}</p>
         </footer>
           </>
         )}

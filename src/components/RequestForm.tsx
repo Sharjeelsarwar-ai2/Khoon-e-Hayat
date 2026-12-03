@@ -281,7 +281,6 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
         <HeartPulse className="h-5 w-5" aria-hidden="true" />
         {submitting ? t("form.findingDonors") : t("form.findDonors")}
       </button>
-      <p className="mt-3 text-center text-xs text-muted">{t("form.intakeFoot")}</p>
     </form>
   );
 }

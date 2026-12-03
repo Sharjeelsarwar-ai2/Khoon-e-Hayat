@@ -40,8 +40,7 @@ function PageShell({
       </header>
       <div className="mt-6">{children}</div>
       <p className="mt-8 border-t border-line pt-4 text-[13px] leading-relaxed text-muted">
-        Donor registry is seeded demo data — no real people, no real phone numbers. Built for DevFest 2026 —
-        Agents of Change.
+        Donor registry is seeded demo data — no real people, no real phone numbers.
       </p>
     </div>
   );

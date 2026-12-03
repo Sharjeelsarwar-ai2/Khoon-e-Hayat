@@ -24,7 +24,6 @@ const EN: Dict = {
   "nav.presetPlaceholder": "Try a scenario…",
   "nav.themeDark": "Switch to dark mode",
   "nav.themeLight": "Switch to light mode",
-  "hero.kicker": "DevFest 2026 Buildathon — Agents of Change",
   "hero.live": "Live · All 5 agents operational",
   "hero.title": "Khoon-e-Hayat",
   "hero.tagline":
@@ -49,7 +48,6 @@ const EN: Dict = {
   "form.yourNamePlaceholder": "e.g. Ahmed Raza",
   "form.findDonors": "Find donors",
   "form.findingDonors": "Finding donors…",
-  "form.intakeFoot": "Intake reads your words (Gemini when the key is set, a local parser otherwise) and fills the form.",
   "form.voice": "Speak the request",
   "form.voiceListening": "Listening… tap to stop",
   "form.voiceUnsupported": "Voice input is not supported in this browser — type the request instead.",
@@ -198,7 +196,7 @@ const EN: Dict = {
   "impact.title": "Pakistan runs on replacement donors",
   "impact.intro":
     "Most blood in Pakistan comes from a patient's own family, called in under pressure. A verified, nearby donor — found in minutes, not hours — is the difference between a scramble and a plan.",
-  "footer.honesty": "Donor registry is seeded data — no real people, no real phone numbers. Built for DevFest 2026 — Agents of Change.",
+  "footer.honesty": "Donor registry is seeded data — no real people, no real phone numbers.",
   "common.viewFull": "View full page →",
 };
 
@@ -212,7 +210,6 @@ const UR: Dict = {
   "nav.presetPlaceholder": "منظرنامہ آزمائیں…",
   "nav.themeDark": "ڈارک موڈ پر جائیں",
   "nav.themeLight": "لائٹ موڈ پر جائیں",
-  "hero.kicker": "ڈیو فیسٹ 2026 بلڈاتھون — ایجنٹس آف چینج",
   "hero.live": "لائیو · پانچوں ایجنٹ فعال ہیں",
   "hero.title": "خونِ حیات",
   "hero.tagline":
@@ -237,7 +234,6 @@ const UR: Dict = {
   "form.yourNamePlaceholder": "مثلاً احمد رضا",
   "form.findDonors": "ڈونر تلاش کریں",
   "form.findingDonors": "ڈونر تلاش ہو رہے ہیں…",
-  "form.intakeFoot": "انٹیک آپ کے الفاظ پڑھتا ہے (چابی ہو تو Gemini، ورنہ مقامی پارسر) اور فارم بھر دیتا ہے۔",
   "form.voice": "درخواست بول کر بتائیں",
   "form.voiceListening": "سن رہا ہے… روکنے کے لیے دبائیں",
   "form.voiceUnsupported": "اس براؤزر میں آواز سے ان پٹ ممکن نہیں — درخواست لکھ کر بتائیں۔",
@@ -386,7 +382,7 @@ const UR: Dict = {
   "impact.title": "پاکستان میں خون خاندان کے افراد دیتے ہیں",
   "impact.intro":
     "پاکستان میں زیادہ تر خون مریض کے اپنے خاندان سے آتا ہے، دباؤ میں بلایا جاتا ہے۔ قریب کا تصدیق شدہ ڈونر — منٹوں میں ملے، گھنٹوں میں نہیں — یہی فرق ہے ہڑبڑاہٹ اور منصوبے میں۔",
-  "footer.honesty": "ڈونر رجسٹری سیڈڈ ڈیٹا ہے — کوئی اصل شخص نہیں، کوئی اصل فون نمبر نہیں۔ ڈیو فیسٹ 2026 — ایجنٹس آف چینج کے لیے بنایا گیا۔",
+  "footer.honesty": "ڈونر رجسٹری سیڈڈ ڈیٹا ہے — کوئی اصل شخص نہیں، کوئی اصل فون نمبر نہیں۔",
   "common.viewFull": "مکمل صفحہ دیکھیں →",
 };
 
