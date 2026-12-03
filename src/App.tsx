@@ -235,29 +235,29 @@ export default function App() {
         </div>
         <nav
           aria-label="Sections"
-          className="flex shrink-0 items-center gap-1 self-start rounded-full border border-line bg-cream/90 px-1.5 py-1.5 shadow-soft"
+          className="flex shrink-0 items-center gap-1.5 self-start rounded-full border border-blood/25 bg-blood/15 px-2 py-2 shadow-[0_10px_28px_-12px_rgb(185_28_28/0.45)] backdrop-blur-md"
         >
           <a
             href="#request"
-            className="rounded-full px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-blood-soft hover:text-blood"
+            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
           >
             Request
           </a>
           <a
             href="#map"
-            className="rounded-full px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-blood-soft hover:text-blood"
+            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
           >
             Live Map
           </a>
           <a
             href="#agents"
-            className="rounded-full px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-blood-soft hover:text-blood"
+            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
           >
             Agents
           </a>
           <a
             href="#hospital"
-            className="rounded-full px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:bg-blood-soft hover:text-blood"
+            className="rounded-full px-4 py-2 text-sm font-medium text-blood-dark transition-colors hover:bg-blood hover:text-white"
           >
             Hospital
           </a>
