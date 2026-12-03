@@ -11,6 +11,7 @@ import HospitalDashboard from "./components/HospitalDashboard";
 import HospitalDesk from "./components/HospitalDesk";
 import EcgPill from "./components/EcgPill";
 import Counter from "./components/boardui/Counter";
+import ChatPanel from "./components/ChatPanel";
 import { DonorPage, EscalationPage, HospitalPage, RejectedPage } from "./components/PanelPages";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
 import { distancesFromHospital } from "./lib/geo";
@@ -932,6 +933,8 @@ function AppInner() {
       {/* Bottom nav REMOVED (3 Dec, his call): no nav bar at the bottom.
           The view switcher lives in the top header now, like Gemini —
           one tab bar, centred in the header, each tab a dedicated page. */}
+
+      <ChatPanel />
     </div>
   );
 }

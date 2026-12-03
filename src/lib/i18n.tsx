@@ -197,6 +197,17 @@ const EN: Dict = {
   "impact.intro":
     "Most blood in Pakistan comes from a patient's own family, called in under pressure. A verified, nearby donor — found in minutes, not hours — is the difference between a scramble and a plan.",
   "footer.honesty": "Donor registry is seeded data — no real people, no real phone numbers.",
+  "chat.open": "Ask Khoon-e-Hayat",
+  "chat.title": "Ask Khoon-e-Hayat",
+  "chat.subtitle": "Answers about blood donation, matching, and this app",
+  "chat.placeholder": "Ask anything…",
+  "chat.close": "Close chat",
+  "chat.send": "Send",
+  "chat.fallback": "I couldn't reach the assistant right now — please try again.",
+  "chat.suggest.1": "How does donor matching work?",
+  "chat.suggest.2": "Who can receive O-negative blood?",
+  "chat.suggest.3": "How do I request blood in an emergency?",
+  "chat.suggest.4": "Is my information shared with anyone?",
   "common.viewFull": "View full page →",
 };
 
@@ -383,6 +394,17 @@ const UR: Dict = {
   "impact.intro":
     "پاکستان میں زیادہ تر خون مریض کے اپنے خاندان سے آتا ہے، دباؤ میں بلایا جاتا ہے۔ قریب کا تصدیق شدہ ڈونر — منٹوں میں ملے، گھنٹوں میں نہیں — یہی فرق ہے ہڑبڑاہٹ اور منصوبے میں۔",
   "footer.honesty": "ڈونر رجسٹری سیڈڈ ڈیٹا ہے — کوئی اصل شخص نہیں، کوئی اصل فون نمبر نہیں۔",
+  "chat.open": "خونِ حیات سے پوچھیں",
+  "chat.title": "خونِ حیات سے پوچھیں",
+  "chat.subtitle": "خون کے عطیے، میچنگ اور اس ایپ کے بارے میں جواب",
+  "chat.placeholder": "کچھ بھی پوچھیں…",
+  "chat.close": "چیٹ بند کریں",
+  "chat.send": "بھیجیں",
+  "chat.fallback": "اس وقت اسسٹنٹ سے رابطہ نہیں ہو سکا — دوبارہ کوشش کریں۔",
+  "chat.suggest.1": "ڈونر میچنگ کیسے کام کرتی ہے؟",
+  "chat.suggest.2": "O- نیگیٹو خون کس کو مل سکتا ہے؟",
+  "chat.suggest.3": "ہنگامی حالت میں خون کی درخواست کیسے کروں؟",
+  "chat.suggest.4": "کیا میری معلومات کسی سے شیئر کی جاتی ہیں؟",
   "common.viewFull": "مکمل صفحہ دیکھیں →",
 };
 
