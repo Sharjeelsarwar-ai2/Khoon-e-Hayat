@@ -157,6 +157,7 @@ export default function LiveMap({
 
   return (
     <section
+      id="map"
       className="relative min-h-[460px] overflow-hidden rounded-3xl bg-ink shadow-lift ring-1 ring-ink/20 sm:min-h-80"
       aria-label="Live map"
     >

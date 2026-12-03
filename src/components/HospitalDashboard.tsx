@@ -20,7 +20,7 @@ export default function HospitalDashboard({
   radiusKm,
 }: HospitalDashboardProps) {
   return (
-    <section className="rounded-3xl border border-line bg-cream p-5 shadow-soft">
+    <section id="hospital" className="rounded-3xl border border-line bg-cream p-5 shadow-soft">
       <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-ink/5 text-ink">
         <Building2 className="h-5 w-5" aria-hidden="true" />
       </span>

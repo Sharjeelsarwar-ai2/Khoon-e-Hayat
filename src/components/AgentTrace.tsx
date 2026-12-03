@@ -50,7 +50,7 @@ export default function AgentTrace({ activeIndex, completed, details, statuses }
   const isIdle = activeIndex === -1;
 
   return (
-    <section className="rounded-3xl border border-line bg-cream p-6 shadow-soft" aria-label="Agent trace">
+    <section id="agents" className="rounded-3xl border border-line bg-cream p-6 shadow-soft" aria-label="Agent trace">
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">Agents at work</p>
       <h2 className="mt-1 font-display text-2xl leading-snug">What the agents are doing</h2>
 

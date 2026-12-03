@@ -42,6 +42,7 @@ export default function RequestForm({ onSubmit }: { onSubmit: (draft: RequestDra
 
   return (
     <form
+      id="request"
       className="rounded-3xl border border-line bg-cream p-6 shadow-lift ring-1 ring-blood/10"
       onSubmit={(e) => {
         e.preventDefault();

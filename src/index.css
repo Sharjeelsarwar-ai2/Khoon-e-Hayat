@@ -32,6 +32,15 @@
  * screen — every rem-based size (type, spacing) scales down together. */
 html {
   font-size: 14px;
+  scroll-behavior: smooth;
+}
+
+/* Nav anchors land with a little breathing room from the top. */
+#request,
+#map,
+#agents,
+#hospital {
+  scroll-margin-top: 16px;
 }
 
 body {
