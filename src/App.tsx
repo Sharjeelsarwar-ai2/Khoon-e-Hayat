@@ -8,7 +8,6 @@ import EscalationTimer from "./components/EscalationTimer";
 import DonorCard from "./components/DonorCard";
 import HospitalDashboard from "./components/HospitalDashboard";
 import { DonorPage, EscalationPage, HospitalPage, RejectedPage } from "./components/PanelPages";
-import Reveal from "./components/Reveal";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
 import { distancesFromHospital } from "./lib/geo";
 import { rankDonors } from "./agents/matcher";
@@ -58,30 +57,6 @@ const IMPACT_STATS = [
   { value: "<25%", label: "of donations are voluntary and unpaid" },
   { value: "~100,000", label: "thalassemia major patients need a transfusion every 15 days" },
   { value: "5,000–6,000", label: "babies born with beta-thalassemia major every year" },
-];
-
-/** Real photography (stock / hospital press photos) — the faces of the
- * problem: a donor giving, a doctor with a patient, a hospital team at
- * the bedside. Served locally from public/images, not hotlinked. */
-const ON_THE_GROUND = [
-  {
-    src: "/images/donor-giving-blood.webp",
-    alt: "A donor giving blood — arm extended, collection bag filling",
-    title: "A donor giving blood",
-    text: "One unit, one chair, fifteen minutes. The donor squeezes a stress ball while the bag fills — the simplest, most direct way a stranger saves a life.",
-  },
-  {
-    src: "/images/doctor-with-patient.webp",
-    alt: "A doctor in a white coat holding the hand of a patient in a hospital bed",
-    title: "The patient waiting",
-    text: "In the bed, the wait is the worst part. A verified donor found in minutes — not hours of phone calls to relatives — is what turns a scramble into a plan.",
-  },
-  {
-    src: "/images/hospital-team-patient.webp",
-    alt: "A doctor and a nurse attending to a smiling patient in a hospital bed",
-    title: "The hospital team",
-    text: "The receiving hospital gets the request, the match, and the confirmation in one place — and the desk is alerted automatically if escalation fires.",
-  },
 ];
 
 const sleep = (ms: number) => new Promise<void>((resolve) => window.setTimeout(resolve, ms));
@@ -439,19 +414,6 @@ export default function App() {
               <strong className="font-semibold text-ink">12/12</strong> validation
             </span>
           </p>
-          {/* Hero image — a real donor giving blood. */}
-          <figure className="mt-8 overflow-hidden rounded-3xl shadow-lift ring-1 ring-line">
-            <img
-              src="/images/donor-giving-blood.webp"
-              alt="A donor giving blood — arm extended, collection bag filling"
-              className="h-56 w-full object-cover sm:h-72"
-              loading="eager"
-            />
-            <figcaption className="bg-cream px-5 py-3 text-[13px] leading-relaxed text-muted">
-              A donor giving blood. One unit, one chair, fifteen minutes — the simplest way a stranger
-              saves a life.
-            </figcaption>
-          </figure>
         </header>
 
         {banner && (
@@ -525,56 +487,6 @@ export default function App() {
               </article>
             ))}
           </div>
-        </section>
-
-        {/* On the ground — real photographs, revealed as you scroll. */}
-        <section id="on-the-ground" className="mt-14 scroll-mt-20">
-          <Reveal>
-            <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">On the ground</p>
-            <h2 className="mt-1 font-display text-3xl leading-snug">Real people, real hospitals</h2>
-            <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-              This is who the system serves: a donor in a chair, a patient in a bed, a hospital team
-              waiting on a match. The photos are real; the donors in the demo registry are seeded
-              stand-ins.
-            </p>
-          </Reveal>
-          <div className="mt-6 grid gap-4 md:grid-cols-3">
-            {ON_THE_GROUND.map((card, i) => (
-              <Reveal key={card.src} delay={i * 120}>
-                <figure className="h-full overflow-hidden rounded-3xl border border-line bg-cream shadow-soft">
-                  <img
-                    src={card.src}
-                    alt={card.alt}
-                    className="h-52 w-full object-cover"
-                    loading="lazy"
-                  />
-                  <figcaption className="p-5">
-                    <h3 className="font-display text-xl">{card.title}</h3>
-                    <p className="mt-1.5 text-sm leading-relaxed text-muted">{card.text}</p>
-                  </figcaption>
-                </figure>
-              </Reveal>
-            ))}
-          </div>
-          <Reveal delay={150}>
-            <figure className="mt-4 overflow-hidden rounded-3xl border border-line bg-cream shadow-soft">
-              <div className="grid items-center gap-0 md:grid-cols-[280px_1fr]">
-                <img
-                  src="/images/donor-heart.jpg"
-                  alt="A donor holding a red heart while giving blood"
-                  className="h-48 w-full object-cover md:h-full"
-                  loading="lazy"
-                />
-                <figcaption className="p-5 sm:p-6">
-                  <h3 className="font-display text-xl">The gift, in one picture</h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-muted">
-                    A donor holds a red heart while the blood flows. That is the whole product in one
-                    image: a stranger&apos;s fifteen minutes, and a patient who gets to go home.
-                  </p>
-                </figcaption>
-              </div>
-            </figure>
-          </Reveal>
         </section>
 
         {/* Why it matters — the scale of the problem, in verified numbers. */}
