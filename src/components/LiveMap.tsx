@@ -30,6 +30,10 @@ import { useLang } from "../lib/i18n";
 const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
 const TILE_ATTRIBUTION =
   '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+/** Dark mode — CartoDB dark matter tiles, same street data, dark canvas. */
+const DARK_TILE_URL = "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png";
+const DARK_TILE_ATTRIBUTION =
+  '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>';
 
 type MapFilter = "all" | "verified" | "rejected";
 
@@ -64,6 +68,7 @@ export default function LiveMap({
   matches,
   radiusKm,
   visible = true,
+  dark = false,
 }: {
   request: EmergencyRequest | null;
   matches: MatchResult[] | null;
@@ -71,14 +76,17 @@ export default function LiveMap({
   /** Whether the map is visible right now (the view switcher hides it).
       When it becomes visible again, Leaflet needs invalidateSize(). */
   visible?: boolean;
+  /** Dark mode — the tile layer switches to CartoDB dark matter. */
+  dark?: boolean;
 }) {
   const { t } = useLang();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<L.LayerGroup | null>(null);
+  const tileLayerRef = useRef<L.TileLayer | null>(null);
   const [filter, setFilter] = useState<MapFilter>("all");
 
-  // Create the map once.
+  // Create the map once (no tile layer here — the effect below owns it).
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     const map = L.map(containerRef.current, {
@@ -87,15 +95,28 @@ export default function LiveMap({
       attributionControl: true,
     });
     map.zoomControl.setPosition("topleft");
-    L.tileLayer(TILE_URL, { maxZoom: 19, attribution: TILE_ATTRIBUTION }).addTo(map);
     markersRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
     return () => {
       map.remove();
       mapRef.current = null;
       markersRef.current = null;
+      tileLayerRef.current = null;
     };
   }, []);
+
+  // Tile layer — light OSM in light mode, CartoDB dark matter in dark
+  // mode. The old layer is removed before the new one is added, so the
+  // two never stack, and the attribution updates with the layer.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (tileLayerRef.current) map.removeLayer(tileLayerRef.current);
+    tileLayerRef.current = L.tileLayer(dark ? DARK_TILE_URL : TILE_URL, {
+      maxZoom: 19,
+      attribution: dark ? DARK_TILE_ATTRIBUTION : TILE_ATTRIBUTION,
+    }).addTo(map);
+  }, [dark]);
 
   // The view switcher hides the map (display: none) instead of
   // unmounting it. When it becomes visible again, Leaflet must
@@ -252,17 +273,17 @@ export default function LiveMap({
       </div>
 
       <section
-        className="relative min-h-[560px] overflow-hidden rounded-3xl bg-[#e8e4da] shadow-lift ring-1 ring-line sm:min-h-[560px] lg:min-h-[600px]"
+        className="relative min-h-[560px] overflow-hidden rounded-3xl bg-[#e8e4da] shadow-lift ring-1 ring-line dark:bg-[#0f172a] sm:min-h-[560px] lg:min-h-[600px]"
         aria-label="Live map"
       >
         <div ref={containerRef} className="absolute inset-0 z-0" />
 
         <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between p-4">
           <div className="flex items-start justify-between gap-3">
-            <p className="rounded-full bg-ink/70 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white ring-1 ring-white/10 backdrop-blur-sm">
+            <p className="rounded-full bg-ink/70 px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-white ring-1 ring-white/10 backdrop-blur-sm dark:bg-slate-950/70">
               {t("map.liveMap")}
             </p>
-            <span className="rounded-full bg-ink/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white ring-1 ring-white/10 backdrop-blur-sm">
+            <span className="rounded-full bg-ink/70 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white ring-1 ring-white/10 backdrop-blur-sm dark:bg-slate-950/70">
               {t("map.live")}
             </span>
           </div>

@@ -175,7 +175,7 @@ export default function AgentTrace({
     const isActive = i === activeIndex;
     const Icon = step.icon;
     return (
-      <li key={step.key} className="rounded-xl border border-line bg-white p-3">
+      <li key={step.key} className="rounded-xl border border-line bg-cream p-3">
         <span className="flex items-center gap-2">
           <span className="font-mono text-[11px] tabular-nums text-muted">
             {time ? fmtClock(time) : "—"}
@@ -214,7 +214,7 @@ export default function AgentTrace({
   return (
     <section
       id="agents"
-      className="rounded-2xl border border-line bg-white shadow-soft"
+      className="rounded-2xl border border-line bg-cream shadow-soft"
       aria-label={t("orchestration.title")}
     >
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
@@ -234,7 +234,7 @@ export default function AgentTrace({
             aria-selected={tab === "pipeline"}
             onClick={() => setTab("pipeline")}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              tab === "pipeline" ? "bg-white text-ink shadow-soft" : "text-muted hover:text-blood"
+              tab === "pipeline" ? "bg-cream text-ink shadow-soft" : "text-muted hover:text-blood"
             }`}
           >
             {t("orchestration.pipeline")}
@@ -245,7 +245,7 @@ export default function AgentTrace({
             aria-selected={tab === "activity"}
             onClick={() => setTab("activity")}
             className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition ${
-              tab === "activity" ? "bg-white text-ink shadow-soft" : "text-muted hover:text-blood"
+              tab === "activity" ? "bg-cream text-ink shadow-soft" : "text-muted hover:text-blood"
             }`}
           >
             {t("orchestration.activity")}
@@ -254,74 +254,74 @@ export default function AgentTrace({
         </div>
       </div>
 
-      {tab === "pipeline" ? (
-        <>
-          {/* 5-step pipeline strip — numbered circles joined by lines. */}
-          <ol className="flex items-start px-5 pt-4" aria-label={t("orchestration.pipeline")}>
-            {STEPS.map((step, i) => {
-              const status = statuses[i];
-              const isDone = status === "done";
-              const isActive = i === activeIndex;
-              const prevDone = i > 0 && statuses[i - 1] === "done";
-              return (
-                <li key={step.key} className="flex min-w-0 flex-1 flex-col items-center">
-                  <span className="relative flex w-full items-center justify-center">
-                    {i > 0 && (
-                      <span
-                        className={`absolute right-1/2 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
-                          prevDone ? "bg-emerald-500" : "bg-line"
-                        }`}
-                        aria-hidden="true"
-                      />
-                    )}
-                    {i < STEPS.length - 1 && (
-                      <span
-                        className={`absolute left-1/2 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
-                          isDone ? "bg-emerald-500" : "bg-line"
-                        }`}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span
-                      className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
-                        isDone
-                          ? "bg-emerald-600 text-white"
-                          : isActive
-                            ? "bg-blood text-white shadow-glow"
-                            : "bg-white text-muted ring-1 ring-line"
-                      }`}
-                    >
-                      {i + 1}
-                    </span>
-                  </span>
+      {/* 5-step pipeline strip — always visible above the entries, in
+          both tabs, like Gemini: numbered circles joined by lines. */}
+      <ol className="flex items-start px-5 pt-4" aria-label={t("orchestration.pipeline")}>
+        {STEPS.map((step, i) => {
+          const status = statuses[i];
+          const isDone = status === "done";
+          const isActive = i === activeIndex;
+          const prevDone = i > 0 && statuses[i - 1] === "done";
+          return (
+            <li key={step.key} className="flex min-w-0 flex-1 flex-col items-center">
+              <span className="relative flex w-full items-center justify-center">
+                {i > 0 && (
                   <span
-                    className={`mt-1.5 text-center text-[10px] font-semibold leading-tight ${
-                      isActive ? "text-blood" : "text-muted"
+                    className={`absolute right-1/2 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
+                      prevDone ? "bg-emerald-500" : "bg-line"
                     }`}
-                  >
-                    {t(`agent.${step.key}`)}
-                  </span>
-                </li>
-              );
-            })}
-          </ol>
-          {/* Execution row — real measured time, and the sync pill. */}
-          <div className="flex items-center justify-between gap-2 border-b border-line px-5 pb-3 pt-3 text-xs">
-            <p className="text-muted">
-              {t("orchestration.execution")}{" "}
-              <span className="font-mono font-bold text-ink tabular-nums">{executionLabel}</span>{" "}
-              <span className="text-muted">· {t("orchestration.target")}</span>
-            </p>
-            <Chip variant="bold" color="emerald">
-              {t("orchestration.synced")}
-            </Chip>
-          </div>
-          <ol className="max-h-[460px] space-y-2.5 overflow-y-auto px-5 py-4">
-            {STEPS.map((_, i) => entryCard(i, agentTimes[i]))}
-          </ol>
-        </>
+                    aria-hidden="true"
+                  />
+                )}
+                {i < STEPS.length - 1 && (
+                  <span
+                    className={`absolute left-1/2 top-1/2 h-0.5 w-1/2 -translate-y-1/2 ${
+                      isDone ? "bg-emerald-500" : "bg-line"
+                    }`}
+                    aria-hidden="true"
+                  />
+                )}
+                <span
+                  className={`relative z-10 flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
+                    isDone
+                      ? "bg-emerald-600 text-white"
+                      : isActive
+                        ? "bg-blood text-white shadow-glow"
+                        : "bg-cream text-muted ring-1 ring-line"
+                  }`}
+                >
+                  {i + 1}
+                </span>
+              </span>
+              <span
+                className={`mt-1.5 text-center text-[10px] font-semibold leading-tight ${
+                  isActive ? "text-blood" : "text-muted"
+                }`}
+              >
+                {t(`agent.${step.key}`)}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {/* Execution row — real measured time, and the sync pill. */}
+      <div className="flex items-center justify-between gap-2 border-b border-line px-5 pb-3 pt-3 text-xs">
+        <p className="text-muted">
+          {t("orchestration.execution")}{" "}
+          <span className="font-mono font-bold text-ink tabular-nums">{executionLabel}</span>{" "}
+          <span className="text-muted">· {t("orchestration.target")}</span>
+        </p>
+        <Chip variant="bold" color="emerald">
+          {t("orchestration.synced")}
+        </Chip>
+      </div>
+
+      {tab === "pipeline" ? (
+        <ol className="space-y-2.5 px-5 py-4">
+          {STEPS.map((_, i) => entryCard(i, agentTimes[i]))}
+        </ol>
       ) : (
-        <ol className="max-h-[460px] space-y-2.5 overflow-y-auto px-5 py-4">
+        <ol className="space-y-2.5 px-5 py-4">
           {activityEvents.length === 0 ? (
             <li className="rounded-xl border border-line bg-subtle px-4 py-5 text-center text-sm text-muted">
               {isIdle ? t("agents.idle") : t("orchestration.activityEmpty")}

@@ -92,7 +92,7 @@ export default function HospitalDesk({ history, verifiedCount, rejectedCount, ra
       </div>
 
       {/* Requests table — one row per submitted request, latest first. */}
-      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-white shadow-soft">
+      <div className="mt-4 overflow-hidden rounded-2xl border border-line bg-cream shadow-soft">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-4">
           <span>
             <h3 className="flex items-center gap-2 text-sm font-bold text-ink">
@@ -165,7 +165,7 @@ export default function HospitalDesk({ history, verifiedCount, rejectedCount, ra
       </div>
 
       {/* National Context strip — the verified Pakistan numbers. */}
-      <div className="mt-4 grid grid-cols-1 items-center gap-4 rounded-2xl border border-line bg-white p-5 shadow-soft md:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 items-center gap-4 rounded-2xl border border-line bg-cream p-5 shadow-soft md:grid-cols-4">
         <div className="md:col-span-1">
           <p className="text-[11px] font-bold uppercase tracking-wider text-blood">
             {t("desk.contextLabel")}

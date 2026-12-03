@@ -142,7 +142,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       <label className="mt-5 block text-[13px] font-semibold">
         {t("form.describe")}
         <textarea
-          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-sm shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 dark:bg-[#0b1120] text-sm shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           rows={2}
           placeholder={t("form.describePlaceholder")}
           value={freeText}
@@ -184,7 +184,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
                   onClick={() => setVoiceLang(l)}
                   aria-pressed={voiceLang === l}
                   className={`px-2 py-1 text-[11px] font-bold ${
-                    voiceLang === l ? "bg-blood text-white" : "bg-white text-muted hover:bg-blood-soft"
+                    voiceLang === l ? "bg-blood text-white" : "bg-white text-muted hover:bg-blood-soft dark:bg-[#0b1120]"
                   }`}
                 >
                   {l === "ur-PK" ? "اردو" : "EN"}
@@ -208,7 +208,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       <label className="mt-5 block text-[13px] font-semibold">
         {t("form.bloodGroup")}
         <select
-          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 dark:bg-[#0b1120] shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           value={bloodGroup}
           onChange={(e) => setBloodGroup(e.target.value as BloodGroup)}
         >
@@ -223,7 +223,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       <label className="mt-4 block text-[13px] font-semibold">
         {t("form.hospital")}
         <select
-          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 dark:bg-[#0b1120] shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           value={hospital}
           onChange={(e) => setHospital(e.target.value)}
         >
@@ -238,7 +238,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       <label className="mt-4 block text-[13px] font-semibold">
         {t("form.urgency")}
         <select
-          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 dark:bg-[#0b1120] shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           value={urgency}
           onChange={(e) => setUrgency(e.target.value as Urgency)}
         >
@@ -253,7 +253,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       <label className="mt-4 block text-[13px] font-semibold">
         {t("form.units")}
         <input
-          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 dark:bg-[#0b1120] shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           type="number"
           min={1}
           max={10}
@@ -265,7 +265,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       <label className="mt-4 block text-[13px] font-semibold">
         {t("form.yourName")}
         <input
-          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+          className="mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 dark:bg-[#0b1120] shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
           type="text"
           placeholder={t("form.yourNamePlaceholder")}
           value={contactName}

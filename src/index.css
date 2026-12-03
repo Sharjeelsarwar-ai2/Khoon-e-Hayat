@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Class-based dark mode — the `dark` class on <html> flips the theme. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
  * Khoon-e-Hayat — urgent but calm, premium.
  * Deep red accent on a clean off-white / ink base.
@@ -31,6 +34,30 @@
   --shadow-glow: 0 0 0 5px rgb(185 28 28 / 0.1), 0 10px 28px -10px rgb(185 28 28 / 0.4);
 }
 
+/*
+ * Dark mode — the same tokens, re-aimed at a dark canvas. Blood red
+ * stays the accent (brightened one step so small red text stays
+ * readable on dark); cards go dark slate, ink goes near-white, the
+ * hairline goes light. Every component that uses the tokens flips
+ * automatically; only hard-coded palette classes need `dark:` variants.
+ */
+.dark {
+  --color-blood: #dc2626;
+  --color-blood-bright: #ef4444;
+  --color-blood-dark: #7f1d1d;
+  --color-blood-soft: rgb(127 29 29 / 0.3);
+  --color-blood-wash: rgb(127 29 29 / 0.2);
+  --color-paper: #0b1120;
+  --color-cream: #111827;
+  --color-subtle: #1e293b;
+  --color-ink: #f1f5f9;
+  --color-muted: #94a3b8;
+  --color-line: rgb(148 163 184 / 0.2);
+  --color-ok: #34d399;
+  --color-warn: #f59e0b;
+  color-scheme: dark;
+}
+
 /* Slightly smaller base size so the interface fits better on a laptop
  * screen — every rem-based size (type, spacing) scales down together. */
 html {
@@ -58,12 +85,28 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
+.dark body {
+  background-color: #0b1120;
+}
 
 /*
  * Live ECG line (header pill) — the waveform draws itself left to
  * right, holds, fades, and restarts, like a monitor trace. The path
- * is ~67 units long, so the dash covers it exactly.
+ * is ~67 units long, so the dash covers it exactly. Stroke colours
+ * brighten in dark mode so the line stays visible on the dark pill.
  */
+.ecg-stroke-live {
+  stroke: #b91c1c;
+}
+.ecg-stroke-locked {
+  stroke: #047857;
+}
+.dark .ecg-stroke-live {
+  stroke: #ef4444;
+}
+.dark .ecg-stroke-locked {
+  stroke: #34d399;
+}
 @keyframes ecg-draw {
   0% {
     stroke-dashoffset: 67;
@@ -93,6 +136,21 @@ body {
   }
 }
 
+/* Escalation ring — grey track, and the grey arc once it has fired.
+   Both go darker-slate in dark mode. The amber arc keeps its colour. */
+.esc-track {
+  stroke: #e2e8f0;
+}
+.esc-arc-grey {
+  stroke: #cbd5e1;
+}
+.dark .esc-track {
+  stroke: #334155;
+}
+.dark .esc-arc-grey {
+  stroke: #475569;
+}
+
 /* Faint street-grid surface for the map panel (pre-Leaflet). */
 .map-surface {
   background-color: var(--color-cream);
@@ -101,6 +159,12 @@ body {
     linear-gradient(90deg, rgb(10 20 24 / 0.05) 1px, transparent 1px),
     radial-gradient(340px 220px at 50% 42%, rgb(185 28 28 / 0.09), transparent 70%);
   background-size: 36px 36px, 36px 36px, auto;
+}
+.dark .map-surface {
+  background-image:
+    linear-gradient(rgb(148 163 184 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(148 163 184 / 0.07) 1px, transparent 1px),
+    radial-gradient(340px 220px at 50% 42%, rgb(220 38 38 / 0.14), transparent 70%);
 }
 
 /*
@@ -115,6 +179,35 @@ body {
   background-image: radial-gradient(#d5d2c8 1px, transparent 1px);
   background-size: 22px 22px;
   font: inherit;
+}
+.dark .leaflet-container {
+  /* Dark map canvas: deep slate with a faint dot grid, shown while
+     the dark tiles load. */
+  background-color: #0f172a;
+  background-image: radial-gradient(#1e293b 1px, transparent 1px);
+}
+/* Leaflet's own chrome (zoom buttons, attribution) is white by
+   default — dark slate in dark mode so it doesn't glare on the map. */
+.dark .leaflet-control-zoom a,
+.dark .leaflet-control-attribution {
+  background: #1e293b;
+  color: #94a3b8;
+}
+.dark .leaflet-control-attribution a {
+  color: #cbd5e1;
+}
+.dark .leaflet-bar a {
+  border-color: rgb(148 163 184 / 0.2);
+}
+.dark .leaflet-popup-content-wrapper {
+  background: #1e293b;
+  color: #f1f5f9;
+}
+.dark .leaflet-popup-tip {
+  background: #1e293b;
+}
+.dark .leaflet-popup-content-wrapper a {
+  color: #f87171;
 }
 .leaflet-container img {
   max-width: none !important;

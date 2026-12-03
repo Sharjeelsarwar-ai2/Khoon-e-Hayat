@@ -13,11 +13,11 @@ export type ChipColor = "emerald" | "amber" | "teal" | "rose" | "slate" | "blood
 export type ChipVariant = "bold" | "subtle" | "caption";
 
 const CHIP_COLORS: Record<ChipColor, string> = {
-  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
-  amber: "bg-amber-50 text-amber-800 ring-amber-200",
-  teal: "bg-teal-50 text-teal-700 ring-teal-200",
-  rose: "bg-rose-50 text-rose-700 ring-rose-200",
-  slate: "bg-slate-800 text-white ring-slate-800",
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:ring-emerald-800",
+  amber: "bg-amber-50 text-amber-800 ring-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:ring-amber-800",
+  teal: "bg-teal-50 text-teal-700 ring-teal-200 dark:bg-teal-950 dark:text-teal-300 dark:ring-teal-800",
+  rose: "bg-rose-50 text-rose-700 ring-rose-200 dark:bg-rose-950 dark:text-rose-300 dark:ring-rose-800",
+  slate: "bg-slate-800 text-white ring-slate-800 dark:bg-slate-700 dark:text-slate-100 dark:ring-slate-700",
   blood: "bg-blood text-white ring-blood",
   neutral: "bg-ink/5 text-muted ring-line",
 };

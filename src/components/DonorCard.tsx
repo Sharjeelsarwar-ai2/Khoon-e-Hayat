@@ -118,7 +118,7 @@ export default function DonorCard({
           at the top of the screen. The call itself stays ours (blood-red
           header, real ring + TTS) — not a WhatsApp chat. */}
       <div className="mx-auto w-full max-w-[370px] rounded-[3rem] bg-gradient-to-b from-slate-800 to-slate-950 p-3 shadow-lift">
-        <div className="flex min-h-[560px] flex-col overflow-hidden rounded-[2.3rem] bg-subtle">
+        <div className="flex min-h-[560px] flex-col overflow-hidden rounded-[2.3rem] bg-subtle dark:bg-[#0b141a]">
           {/* Call header — blood red, the Coordinator's identity. */}
           <div className="bg-blood px-4 pb-3 pt-2 text-white">
             <span className="mx-auto mb-2.5 block h-5 w-24 rounded-full bg-slate-950" aria-hidden="true" />
@@ -188,7 +188,7 @@ export default function DonorCard({
                     <p className="mt-2 text-center text-sm font-semibold text-blood">
                       {t("call.incoming")}
                     </p>
-                    <p className="mx-auto mt-3 max-w-[280px] rounded-2xl bg-white px-3.5 py-2.5 text-center text-[13px] leading-relaxed text-ink shadow-sm ring-1 ring-line">
+                    <p className="mx-auto mt-3 max-w-[280px] rounded-2xl bg-white px-3.5 py-2.5 text-center text-[13px] leading-relaxed text-ink shadow-sm ring-1 ring-line dark:bg-[#1f2c34]">
                       {message}
                     </p>
                     <p className="mt-3 text-center text-[11px] font-semibold text-muted">
@@ -199,7 +199,7 @@ export default function DonorCard({
                 )}
               </>
             ) : (
-              <p className="mt-6 self-center rounded-2xl bg-white px-4 py-3 text-center text-[13px] leading-relaxed text-muted ring-1 ring-line">
+              <p className="mt-6 self-center rounded-2xl bg-white px-4 py-3 text-center text-[13px] leading-relaxed text-muted ring-1 ring-line dark:bg-[#1f2c34]">
                 {t("donorPhone.idle")}
               </p>
             )}

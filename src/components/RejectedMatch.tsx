@@ -24,7 +24,7 @@ export default function RejectedMatch({ rejected }: { rejected: MatchResult[] })
       ) : (
         <ul className="mt-3 space-y-2.5">
           {shown.map((m) => (
-            <li key={m.donor.id} className="rounded-xl bg-white px-3 py-2.5 ring-1 ring-line">
+            <li key={m.donor.id} className="rounded-xl bg-cream px-3 py-2.5 ring-1 ring-line">
               <p className="text-sm font-semibold">
                 {m.donor.name} · {m.donor.bloodGroup}
               </p>

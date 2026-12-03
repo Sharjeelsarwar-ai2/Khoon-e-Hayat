@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, AlarmClock, Droplets, Hospital, Inbox, Phone, PhoneCall, ShieldCheck, Users } from "lucide-react";
+import { Activity, AlarmClock, Droplets, Hospital, Inbox, Moon, Phone, PhoneCall, ShieldCheck, Sun, Users } from "lucide-react";
 import RequestForm, { type RequestDraft } from "./components/RequestForm";
 import AgentTrace, { type AgentStatus } from "./components/AgentTrace";
 import LiveMap from "./components/LiveMap";
 import RejectedMatch from "./components/RejectedMatch";
 import EscalationTimer from "./components/EscalationTimer";
 import DonorCard from "./components/DonorCard";
+import PriorityDonor from "./components/PriorityDonor";
 import HospitalDashboard from "./components/HospitalDashboard";
 import HospitalDesk from "./components/HospitalDesk";
 import EcgPill from "./components/EcgPill";
@@ -101,6 +102,37 @@ function usePanelPage(): PanelPage {
   return page;
 }
 
+type ProductView = "dispatch" | "phone" | "desk";
+
+type Theme = "light" | "dark";
+
+/**
+ * Initial theme: the stored choice wins; on first visit the system
+ * preference decides (dark if the OS asks for it). Once the user
+ * toggles, their explicit choice is stored and wins from then on.
+ */
+function readInitialTheme(): Theme {
+  try {
+    const stored = window.localStorage.getItem("khoon-theme");
+    if (stored === "light" || stored === "dark") return stored;
+  } catch {
+    // Storage unavailable — fall through to the system preference.
+  }
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+/**
+ * Read the product view from the URL hash (#/dispatch, #/phone, #/desk).
+ * Anything else — including a panel hash (#/rejected etc.) — means the
+ * main dashboard (Live Dispatch), which is the default view.
+ */
+function readViewFromHash(): ProductView {
+  const hash = window.location.hash;
+  if (hash === "#/phone") return "phone";
+  if (hash === "#/desk") return "desk";
+  return "dispatch";
+}
+
 /**
  * Khoon-e-Hayat Agent — emergency blood-donor coordination.
  * All five agents are live: Intake parses free text (Gemini, with a
@@ -120,6 +152,17 @@ export default function App() {
 function AppInner() {
   const { t, lang, setLang, dir } = useLang();
   const panelPage = usePanelPage();
+
+  // Theme — the `dark` class on <html> flips the Tailwind tokens.
+  const [theme, setTheme] = useState<Theme>(() => readInitialTheme());
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try {
+      window.localStorage.setItem("khoon-theme", theme);
+    } catch {
+      // Storage unavailable — the theme still applies this session.
+    }
+  }, [theme]);
 
   // A panel page is its own view — start at the top when it opens.
   useEffect(() => {
@@ -142,11 +185,24 @@ function AppInner() {
   const [history, setHistory] = useState<RequestRecord[]>([]);
   // Product view — like the Gemini app, the Donor Phone and Hospital
   // Desk are separate views, NOT sections on the main screen. The main
-  // screen is Live Dispatch only.
-  type ProductView = "dispatch" | "phone" | "desk";
-  const [view, setView] = useState<ProductView>("dispatch");
+  // screen is Live Dispatch only. The view lives in the URL hash
+  // (#/dispatch, #/phone, #/desk) so the browser back button works
+  // between tabs and each view is a linkable page.
+  const [view, setView] = useState<ProductView>(() => readViewFromHash());
+  useEffect(() => {
+    const onChange = () => {
+      const hash = window.location.hash;
+      if (hash === "#/phone") setView("phone");
+      else if (hash === "#/desk") setView("desk");
+      else if (hash === "#/dispatch" || hash === "#/" || hash === "") setView("dispatch");
+      // Panel hashes (#/rejected etc.) are ignored here — the panel
+      // page takes over the screen, and the view is left as it was.
+    };
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
   const switchView = (v: ProductView) => {
-    setView(v);
+    window.location.hash = `#/${v}`;
     document.getElementById("product")?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
@@ -298,8 +354,7 @@ function AppInner() {
   /** Inspect a Desk row on the Live Map — switch to Live Dispatch and
       re-run that request's pipeline for real (a new run, not a replay). */
   const handleInspectRecord = (record: RequestRecord) => {
-    setView("dispatch");
-    document.getElementById("product")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    switchView("dispatch");
     void handleSubmit({
       bloodGroup: record.bloodGroup,
       hospital: record.hospital,
@@ -455,7 +510,7 @@ function AppInner() {
       {/* Top header — white, hairline border (Gemini's header): logo,
           the live ECG pill, the ONE tab bar (centred), scenario picker,
           language. No bottom nav bar. */}
-      <nav className="sticky top-0 z-50 border-b border-line bg-white">
+      <nav className="sticky top-0 z-50 border-b border-line bg-white dark:bg-[#111827]">
         <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <a href="#top" className="flex shrink-0 items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-linear-to-br from-blood-bright via-blood to-blood-dark text-white shadow-glow">
@@ -493,13 +548,13 @@ function AppInner() {
                   aria-selected={isActive}
                   onClick={() => switchView(key)}
                   className={`relative flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-semibold transition sm:px-4 ${
-                    isActive ? "bg-white text-ink shadow-soft" : "text-muted hover:text-blood"
+                    isActive ? "bg-cream text-ink shadow-soft" : "text-muted hover:text-blood"
                   }`}
                 >
                   <Icon className={`h-4 w-4 ${isActive ? "text-blood" : "text-muted"}`} aria-hidden="true" />
                   {label}
                   {key === "phone" && (contacting || confirmed) && (
-                    <Counter className="absolute -right-1 -top-1 ring-2 ring-white">1</Counter>
+                    <Counter className="absolute -right-1 -top-1 ring-2 ring-white dark:ring-slate-900">1</Counter>
                   )}
                 </button>
               );
@@ -515,7 +570,7 @@ function AppInner() {
                 onChange={(e) => {
                   if (e.target.value) handlePreset(e.target.value);
                 }}
-                className="rounded-full border border-blood/25 bg-cream px-3 py-2 text-[13px] font-semibold text-blood-dark shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15"
+                className="rounded-full border border-blood/25 bg-cream px-3 py-2 text-[13px] font-semibold text-blood-dark shadow-sm transition focus:border-blood focus:outline-none focus:ring-4 focus:ring-blood/15 dark:text-red-300"
               >
                 <option value="">{t("nav.presetPlaceholder")}</option>
                 {DEMO_PRESETS.map((p) => (
@@ -525,6 +580,23 @@ function AppInner() {
                 ))}
               </select>
             </label>
+            {/* Theme toggle — dark mode, next to the language toggle.
+                Moon in light mode, sun in dark mode; the choice is
+                stored and wins over the system preference from then on. */}
+            <button
+              type="button"
+              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+              aria-label={theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
+              aria-pressed={theme === "dark"}
+              title={theme === "dark" ? t("nav.themeLight") : t("nav.themeDark")}
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-cream text-blood-dark ring-1 ring-blood/25 transition hover:bg-blood-soft dark:text-red-300"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
             {/* Language toggle — English / Urdu (RTL). */}
             <span className="flex overflow-hidden rounded-full ring-1 ring-blood/25" role="group" aria-label="Language">
               <button
@@ -532,7 +604,7 @@ function AppInner() {
                 onClick={() => setLang("en")}
                 aria-pressed={lang === "en"}
                 className={`px-3 py-2 text-[13px] font-bold ${
-                  lang === "en" ? "bg-blood text-white" : "bg-cream text-blood-dark hover:bg-blood-soft"
+                  lang === "en" ? "bg-blood text-white" : "bg-cream text-blood-dark hover:bg-blood-soft dark:text-red-300"
                 }`}
               >
                 EN
@@ -542,7 +614,7 @@ function AppInner() {
                 onClick={() => setLang("ur")}
                 aria-pressed={lang === "ur"}
                 className={`px-3 py-2 text-[13px] font-bold ${
-                  lang === "ur" ? "bg-blood text-white" : "bg-cream text-blood-dark hover:bg-blood-soft"
+                  lang === "ur" ? "bg-blood text-white" : "bg-cream text-blood-dark hover:bg-blood-soft dark:text-red-300"
                 }`}
               >
                 اردو
@@ -612,7 +684,7 @@ function AppInner() {
                     <a
                       href="#request"
                       onClick={() => setView("dispatch")}
-                      className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-blood shadow-[0_10px_24px_-10px_rgb(0_0_0/0.45)] transition-colors hover:bg-cream"
+                      className="rounded-full bg-white px-5 py-2.5 text-sm font-bold text-blood shadow-[0_10px_24px_-10px_rgb(0_0_0/0.45)] transition-colors hover:bg-cream dark:hover:bg-slate-100"
                     >
                       {t("hero.ctaRequest")}
                     </a>
@@ -659,20 +731,31 @@ function AppInner() {
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">
             {t("product.kicker")}
           </p>
-          {/* The view switcher lives in the bottom nav now — the main
+          {/* The view switcher lives in the top header — the main
               screen is Live Dispatch; Donor Phone and Hospital Desk are
-              separate views reached from the bottom bar. */}
+              separate views reached from the header tabs. */}
           {/* Live Dispatch — kept mounted across view switches (hidden, not
               unmounted) because the Leaflet map breaks if it is destroyed
               and recreated on every tab switch. */}
           <div className={view === "dispatch" ? "" : "hidden"}>
             <div className="mt-4 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
+            <div className="min-w-0 space-y-4">
               <RequestForm
                 onSubmit={handleSubmit}
                 preset={preset}
                 submitting={["intake", "matching", "verifying", "coordinating", "escalating"].includes(stage)}
               />
-              <LiveMap request={request} matches={matches} radiusKm={radiusKm} visible={view === "dispatch"} />
+              <PriorityDonor
+                donor={verified[0] ?? null}
+                request={request}
+                contacting={contacting}
+                confirmed={confirmed}
+                replies={replies}
+                verifiedCount={verified.length}
+                rejectedCount={rejected.length}
+              />
+            </div>
+              <LiveMap request={request} matches={matches} radiusKm={radiusKm} visible={view === "dispatch"} dark={theme === "dark"} />
               <AgentTrace
                 activeIndex={activeIndex}
                 completed={completed}
@@ -710,9 +793,9 @@ function AppInner() {
                 {/* Explainer card — the "Seeded simulator" badge, the
                     heading, the honest intro, the live details box, and
                     the return button. */}
-                <div className="rounded-2xl border border-line bg-white p-5 shadow-soft md:col-span-5">
+                <div className="rounded-2xl border border-line bg-cream p-5 shadow-soft md:col-span-5">
                   <p className="flex items-center justify-between gap-2">
-                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
+                    <span className="rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200 dark:bg-amber-950/70 dark:text-amber-300 dark:ring-amber-800">
                       {t("donorPhone.seeded")}
                     </span>
                     <span className="font-mono text-xs font-semibold text-muted">
@@ -750,13 +833,13 @@ function AppInner() {
                     </p>
                     <p className="flex justify-between gap-2">
                       <span className="text-muted">{t("donorPhone.verification")}:</span>
-                      <span className="font-bold text-emerald-700">{t("donorPhone.verified3")}</span>
+                      <span className="font-bold text-emerald-700 dark:text-emerald-400">{t("donorPhone.verified3")}</span>
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => switchView("dispatch")}
-                    className="mt-4 w-full rounded-xl border border-line bg-white px-4 py-2.5 text-xs font-semibold text-ink transition hover:bg-subtle"
+                    className="mt-4 w-full rounded-xl border border-line bg-cream px-4 py-2.5 text-xs font-semibold text-ink transition hover:bg-subtle"
                   >
                     {t("donorPhone.return")}
                   </button>
@@ -826,17 +909,17 @@ function AppInner() {
         </section>
 
         {/* Why it matters — the scale of the problem, in verified numbers. */}
-        <section id="impact" className="mt-14 scroll-mt-20 rounded-3xl bg-ink p-6 text-cream shadow-lift sm:p-8">
+        <section id="impact" className="mt-14 scroll-mt-20 rounded-3xl bg-ink p-6 text-cream shadow-lift dark:bg-[#0f172a] dark:text-slate-100 sm:p-8">
           <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood-bright">
             {t("impact.kicker")}
           </p>
           <h2 className="mt-1 font-display text-3xl leading-snug">{t("impact.title")}</h2>
-          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-cream/70">{t("impact.intro")}</p>
+          <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-cream/70 dark:text-slate-400">{t("impact.intro")}</p>
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {IMPACT_STATS.map((stat) => (
-              <div key={stat.value} className="rounded-2xl border border-cream/15 bg-cream/5 p-5">
+              <div key={stat.value} className="rounded-2xl border border-cream/15 bg-cream/5 p-5 dark:border-white/10 dark:bg-white/5">
                 <p className="font-display text-4xl text-white">{stat.value}</p>
-                <p className="mt-2 text-sm leading-relaxed text-cream/70">{stat.label}</p>
+                <p className="mt-2 text-sm leading-relaxed text-cream/70 dark:text-slate-400">{stat.label}</p>
               </div>
             ))}
           </div>

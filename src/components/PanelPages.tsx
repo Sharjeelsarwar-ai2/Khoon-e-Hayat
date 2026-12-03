@@ -29,7 +29,7 @@ function PageShell({
     <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-8 sm:px-6">
       <a
         href="#/"
-        className="inline-flex items-center gap-1.5 rounded-full border border-blood/30 bg-cream px-4 py-2 text-sm font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
+        className="inline-flex items-center gap-1.5 rounded-full border border-blood/30 bg-cream px-4 py-2 text-sm font-semibold text-blood-dark transition-colors hover:bg-blood-soft dark:text-red-300"
       >
         ← Back to dashboard
       </a>
@@ -218,7 +218,7 @@ export function DonorPage({
               return (
                 <li
                   key={m.donor.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-white px-4 py-3 ring-1 ring-line"
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 ring-1 ring-line"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blood-soft font-mono text-xs font-bold text-blood">
                     {i + 1}
@@ -330,7 +330,7 @@ export function HospitalPage({
         </h2>
         <ul className="mt-4 space-y-2.5">
           {SEEDED_HOSPITALS.map((h) => (
-            <li key={h.id} className="rounded-2xl bg-white px-4 py-3 ring-1 ring-line">
+            <li key={h.id} className="rounded-2xl bg-cream px-4 py-3 ring-1 ring-line">
               <p className="text-sm font-semibold">{h.name}</p>
               <p className="mt-0.5 text-sm text-muted">{h.city}</p>
             </li>

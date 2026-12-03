@@ -16,13 +16,13 @@ export interface StatCardProps {
 
 const VALUE_TONES: Record<NonNullable<StatCardProps["valueTone"]>, string> = {
   ink: "text-ink",
-  emerald: "text-emerald-700",
+  emerald: "text-emerald-700 dark:text-emerald-400",
   blood: "text-blood",
 };
 
 export default function StatCard({ label, value, valueTone = "ink", pill }: StatCardProps) {
   return (
-    <div className="rounded-2xl border border-line bg-white p-4 shadow-soft">
+    <div className="rounded-2xl border border-line bg-cream p-4 shadow-soft">
       <p className="text-xs font-semibold text-muted">{label}</p>
       <p className="mt-2 flex items-baseline justify-between gap-2">
         <span className={`font-mono text-2xl font-extrabold tabular-nums ${VALUE_TONES[valueTone]}`}>

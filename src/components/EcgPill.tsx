@@ -11,11 +11,12 @@ import { useLang } from "../lib/i18n";
  */
 export default function EcgPill({ locked }: { locked: boolean }) {
   const { t } = useLang();
-  const stroke = locked ? "#047857" : "#b91c1c";
   return (
     <span
       className={`hidden items-center gap-1.5 rounded-full px-2 py-0.5 ring-1 sm:flex ${
-        locked ? "border-emerald-200 bg-emerald-50/90" : "border-blood/20 bg-blood-soft/90"
+        locked
+          ? "border-emerald-200 bg-emerald-50/90 dark:border-emerald-800 dark:bg-emerald-950/60"
+          : "border-blood/20 bg-blood-soft/90"
       }`}
       role="status"
       aria-label={locked ? t("ecg.locked") : t("ecg.live")}
@@ -27,9 +28,8 @@ export default function EcgPill({ locked }: { locked: boolean }) {
         aria-hidden="true"
       >
         <path
-          className="ecg-draw-path"
+          className={`ecg-draw-path ${locked ? "ecg-stroke-locked" : "ecg-stroke-live"}`}
           d="M0 8 H12 L16 2 L20 14 L24 5 L28 8 H48"
-          stroke={stroke}
           strokeWidth="1.8"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -37,7 +37,7 @@ export default function EcgPill({ locked }: { locked: boolean }) {
       </svg>
       <span
         className={`whitespace-nowrap font-mono text-[10px] font-bold ${
-          locked ? "text-emerald-700" : "text-blood-dark"
+          locked ? "text-emerald-700 dark:text-emerald-300" : "text-blood-dark dark:text-red-300"
         }`}
       >
         {locked ? t("ecg.locked") : t("ecg.live")}

@@ -59,18 +59,19 @@ export default function EscalationTimer({ startedAt, confirmed, escalated, radiu
   }, [startedAt, confirmed, escalated, remaining, onEscalate]);
 
   return (
-    <section className="rounded-2xl border border-line bg-white p-5 shadow-soft">
+    <section className="rounded-2xl border border-line bg-cream p-5 shadow-soft">
       <div className="flex items-center gap-4">
         {/* Countdown ring — grey track, amber arc, mono time inside. */}
         <span className="relative flex h-[72px] w-[72px] shrink-0 items-center justify-center" aria-hidden="true">
           <svg className="h-[72px] w-[72px] -rotate-90" viewBox="0 0 72 72">
-            <circle cx="36" cy="36" r={RING_R} fill="none" stroke="#e2e8f0" strokeWidth="5" />
+            <circle cx="36" cy="36" r={RING_R} fill="none" className="esc-track" strokeWidth="5" />
             <circle
               cx="36"
               cy="36"
               r={RING_R}
               fill="none"
-              stroke={escalated ? "#cbd5e1" : "#f59e0b"}
+              stroke={escalated ? undefined : "#f59e0b"}
+              className={escalated ? "esc-arc-grey" : undefined}
               strokeWidth="5"
               strokeLinecap="round"
               strokeDasharray={RING_C}
@@ -114,7 +115,7 @@ export default function EscalationTimer({ startedAt, confirmed, escalated, radiu
             type="button"
             onClick={onEscalate}
             disabled={startedAt === null || confirmed || escalated}
-            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2.5 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-amber-950/60 dark:text-amber-300 dark:ring-amber-800 dark:hover:bg-amber-950"
           >
             <Zap className="h-4 w-4" aria-hidden="true" />
             {t("escalation.simulate")}
