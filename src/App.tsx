@@ -498,74 +498,96 @@ function AppInner() {
             of those tabs is open, the page shows only that view. */}
         {view === "dispatch" && (
           <>
+            {/* The red line is back above the hero — it frames the top of
+                the page and ties the hero to the brand. */}
             <div
               className="mt-6 h-1 w-full rounded-full bg-linear-to-r from-blood-dark via-blood to-blood-bright"
               aria-hidden="true"
             />
 
-            {/* Hero — the pitch: what it is, why now, and the way in. */}
-            <header className="pb-8 pt-8 sm:pt-10">
-          <p className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.12em] text-blood sm:text-[11px] sm:tracking-[0.16em]">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-blood" />
-            </span>
-            {t("hero.kicker")}
-          </p>
-          <h1 className="mt-3 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">
-            {t("hero.title")}
-          </h1>
-          <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted sm:text-base">
-            {t("hero.tagline")}
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <a
-              href="#request"
-              onClick={() => setView("dispatch")}
-              className="rounded-full bg-blood px-5 py-3 text-[15px] font-semibold text-white shadow-[0_10px_24px_-10px_rgb(185_28_28/0.55)] transition-colors hover:bg-blood-dark"
-            >
-              {t("hero.ctaRequest")}
-            </a>
-            <a
-              href="#how-it-works"
-              className="rounded-full border border-blood/30 bg-cream px-5 py-3 text-[15px] font-semibold text-blood-dark transition-colors hover:bg-blood-soft"
-            >
-              {t("hero.ctaHow")}
-            </a>
-          </div>
-          <p className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
-            <span>
-              <strong className="font-semibold text-ink">200</strong> {t("hero.donors")}
-            </span>
-            <span aria-hidden="true" className="text-blood/50">
-              ·
-            </span>
-            <span>
-              <strong className="font-semibold text-ink">5</strong> {t("hero.hospitals")}
-            </span>
-            <span aria-hidden="true" className="text-blood/50">
-              ·
-            </span>
-            <span>
-              <strong className="font-semibold text-ink">5</strong> {t("hero.agents")}
-            </span>
-            <span aria-hidden="true" className="text-blood/50">
-              ·
-            </span>
-            <span>
-              <strong className="font-semibold text-ink">12/12</strong> {t("hero.validation")}
-            </span>
-          </p>
-        </header>
+            {/* Hero — a production-level banner: a deep red card with soft,
+                curved edges (a large radius and a soft diffused shadow),
+                a live-system badge, a large title, the pitch, prominent
+                CTAs, and the real numbers as stat cards. */}
+            <header className="relative mt-4 overflow-hidden rounded-[2.5rem] bg-linear-to-br from-blood-dark via-blood to-blood-bright px-6 py-10 text-white shadow-[0_8px_16px_rgb(10_20_24/0.05),0_32px_80px_-28px_rgb(127_29_29/0.45)] sm:px-10 sm:py-12">
+              {/* Soft radial glow + dot texture, so the red has depth. */}
+              <span
+                className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute -bottom-28 -left-16 h-72 w-72 rounded-full bg-blood-dark/60 blur-3xl"
+                aria-hidden="true"
+              />
+              <span
+                className="pointer-events-none absolute inset-0 opacity-[0.12]"
+                style={{
+                  backgroundImage: "radial-gradient(rgba(255,255,255,0.7) 1px, transparent 1px)",
+                  backgroundSize: "22px 22px",
+                }}
+                aria-hidden="true"
+              />
+              <div className="relative">
+                <p className="flex flex-wrap items-center gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider ring-1 ring-white/25">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-70" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-300" />
+                    </span>
+                    {t("hero.live")}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-white/70 sm:text-[11px] sm:tracking-[0.16em]">
+                    {t("hero.kicker")}
+                  </span>
+                </p>
+                <h1 className="mt-4 font-display text-5xl leading-[1.02] tracking-tight sm:text-6xl">
+                  {t("hero.title")}
+                </h1>
+                <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-white/85 sm:text-base">
+                  {t("hero.tagline")}
+                </p>
+                <div className="mt-7 flex flex-wrap gap-3">
+                  <a
+                    href="#request"
+                    onClick={() => setView("dispatch")}
+                    className="rounded-full bg-white px-6 py-3 text-[15px] font-bold text-blood shadow-[0_10px_24px_-10px_rgb(0_0_0/0.45)] transition-colors hover:bg-cream"
+                  >
+                    {t("hero.ctaRequest")}
+                  </a>
+                  <a
+                    href="#how-it-works"
+                    className="rounded-full border border-white/40 bg-white/10 px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-white/20"
+                  >
+                    {t("hero.ctaHow")}
+                  </a>
+                </div>
+                <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {[
+                    { value: "200", label: t("hero.donors") },
+                    { value: "5", label: t("hero.hospitals") },
+                    { value: "5", label: t("hero.agents") },
+                    { value: "12/12", label: t("hero.validation") },
+                  ].map((stat) => (
+                    <div
+                      key={stat.label}
+                      className="rounded-3xl border border-white/20 bg-white/10 px-4 py-3 backdrop-blur-sm"
+                    >
+                      <p className="font-display text-2xl leading-none sm:text-3xl">{stat.value}</p>
+                      <p className="mt-1.5 text-xs leading-snug text-white/75">{stat.label}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </header>
 
-        {banner && (
-          <p
-            className="mt-2 rounded-2xl border border-blood/20 bg-linear-to-r from-blood-soft via-cream to-blood-soft px-5 py-3.5 text-sm shadow-soft"
-            role="status"
-          >
-            {banner}
-          </p>
-        )}
+            {banner && (
+              <p
+                className="mt-4 rounded-2xl border border-blood/20 bg-linear-to-r from-blood-soft via-cream to-blood-soft px-5 py-3.5 text-sm shadow-soft"
+                role="status"
+              >
+                {banner}
+              </p>
+            )}
           </>
         )}
 

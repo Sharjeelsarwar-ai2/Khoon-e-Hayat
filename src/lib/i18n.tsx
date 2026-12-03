@@ -23,6 +23,7 @@ const EN: Dict = {
   "nav.preset": "Scenario",
   "nav.presetPlaceholder": "Try a scenario…",
   "hero.kicker": "DevFest 2026 Buildathon — Agents of Change",
+  "hero.live": "Live · All 5 agents operational",
   "hero.title": "Khoon-e-Hayat",
   "hero.tagline":
     "A family phones in at 2 AM — “O-negative needed, surgery in 2 hours” — and an agent team finds, verifies, and confirms a donor before the family finishes panicking.",
@@ -147,6 +148,7 @@ const UR: Dict = {
   "nav.preset": "منظرنامہ",
   "nav.presetPlaceholder": "منظرنامہ آزمائیں…",
   "hero.kicker": "ڈیو فیسٹ 2026 بلڈاتھون — ایجنٹس آف چینج",
+  "hero.live": "لائیو · پانچوں ایجنٹ فعال ہیں",
   "hero.title": "خونِ حیات",
   "hero.tagline":
     "رات 2 بجے ایک خاندان فون کرتا ہے — 'O- نیگیٹو چاہیے، 2 گھنٹے میں سرجری ہے' — اور ایجنٹ ٹیم خاندان کے گھبرانے سے پہلے ڈونر تلاش کر کے، تصدیق کر کے، کنفرم کر دیتی ہے۔",
