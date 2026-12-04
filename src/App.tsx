@@ -7,6 +7,7 @@ import LiveMap from "./components/LiveMap";
 import RejectedMatch from "./components/RejectedMatch";
 import EscalationTimer from "./components/EscalationTimer";
 import DonorCard from "./components/DonorCard";
+import DonorPhonePanel from "./components/DonorPhonePanel";
 import PriorityDonor from "./components/PriorityDonor";
 import HospitalDashboard from "./components/HospitalDashboard";
 import HospitalDesk from "./components/HospitalDesk";
@@ -792,23 +793,37 @@ function AppInner() {
                 onReply={handleReply}
               />
             </div>
-            <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <RejectedMatch rejected={rejected} />
-              <EscalationTimer
-                startedAt={startedAt}
-                confirmed={confirmed !== null}
-                escalated={escalated}
-                radiusKm={radiusKm}
-                onEscalate={escalate}
-              />
-              <HospitalDashboard
-                request={request}
-                verifiedCount={verified.length}
-                rejectedCount={rejected.length}
-                confirmed={confirmed}
-                escalated={escalated}
-                radiusKm={radiusKm}
-              />
+            <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="panel-in transition duration-200 hover:-translate-y-0.5" style={{ animationDelay: "0ms" }}>
+                <RejectedMatch rejected={rejected} />
+              </div>
+              <div className="panel-in transition duration-200 hover:-translate-y-0.5" style={{ animationDelay: "60ms" }}>
+                <EscalationTimer
+                  startedAt={startedAt}
+                  confirmed={confirmed !== null}
+                  escalated={escalated}
+                  radiusKm={radiusKm}
+                  onEscalate={escalate}
+                />
+              </div>
+              <div className="panel-in transition duration-200 hover:-translate-y-0.5" style={{ animationDelay: "120ms" }}>
+                <HospitalDashboard
+                  request={request}
+                  verifiedCount={verified.length}
+                  rejectedCount={rejected.length}
+                  confirmed={confirmed}
+                  escalated={escalated}
+                  radiusKm={radiusKm}
+                />
+              </div>
+              <div className="panel-in transition duration-200 hover:-translate-y-0.5" style={{ animationDelay: "180ms" }}>
+                <DonorPhonePanel
+                  contacting={contacting}
+                  confirmed={confirmed}
+                  queuePosition={contactedCount + 1}
+                  queueTotal={verified.length}
+                />
+              </div>
             </section>
           </div>
           {view === "phone" && (

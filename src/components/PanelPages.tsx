@@ -26,7 +26,7 @@ function PageShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="mx-auto w-full max-w-4xl px-4 pb-16 pt-8 sm:px-6">
+    <div className="page-in mx-auto w-full max-w-4xl px-4 pb-16 pt-8 sm:px-6">
       <a
         href="#/"
         className="inline-flex items-center gap-1.5 rounded-full border border-blood/30 bg-cream px-4 py-2 text-sm font-semibold text-blood-dark transition-colors hover:bg-blood-soft dark:text-red-300"
