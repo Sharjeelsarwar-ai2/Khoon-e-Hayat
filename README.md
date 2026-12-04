@@ -1,113 +1,101 @@
 <div align="center">
 
 # 🩸 Khoon-e-Hayat Agent (خونِ حیات)
-### Autonomous Multi-Agent Emergency Blood-Donor Coordination Engine
+### Autonomous Multi-Agent Emergency Blood-Donor Coordination System
 
-[![Live Production](https://img.shields.io/badge/Production-khoon--e--hayat.vercel.app-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://khoon-e-hayat.vercel.app)
-[![Event](https://img.shields.io/badge/DevFest_2026-Agents_of_Change-4285F4?style=for-the-badge&logo=google&logoColor=white)](#)
-[![Model](https://img.shields.io/badge/AI_Engine-Gemini_3.5_Flash_Lite-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](#)
-[![Test Suite](https://img.shields.io/badge/Deterministic_Tests-12%2F12_Passing-10B981?style=for-the-badge)](#)
+[![Live Production](https://img.shields.io/badge/Live_App-khoon--e--hayat.vercel.app-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://khoon-e-hayat.vercel.app)
+[![Hackathon](https://img.shields.io/badge/DevFest_2026-Agents_of_Change-4285F4?style=for-the-badge&logo=google&logoColor=white)](#)
+[![AI Model](https://img.shields.io/badge/Gemini_3.5-Flash_Lite-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)](#)
+[![Safety Tests](https://img.shields.io/badge/Deterministic_Tests-12%2F12_Passing-10B981?style=for-the-badge)](#)
 
-**Executive TL;DR:** A deterministic, 5-agent TypeScript orchestration pipeline that converts unstructured 2 AM emergency blood requests (English or Urdu voice/text) into medically verified, geo-matched, and phone-confirmed donors in under 60 seconds.
+> **"A family phones in at 2 AM — *'O-negative needed, surgery in 2 hours'* — and a coordinated team of 5 AI agents finds, medically verifies, and confirms a compatible donor before the family finishes panicking."**
 
-[🚀 Live Deployment](https://khoon-e-hayat.vercel.app) · [🏗️ System Architecture](#️-system-architecture) · [⚙️ Agent Specifications](#️-agent-pipeline-specifications) · [🛡️ Safety & Honesty Protocol](#️-safety--honesty-protocol)
+[🚀 Open Live App](https://khoon-e-hayat.vercel.app) · [🏗️ System Architecture](#️-system-architecture) · [⚙️ 5-Agent Pipeline](#️-5-agent-orchestration-pipeline) · [⚡ Quick Start](#-quick-start--validation)
 
 </div>
 
 ---
 
-## 📌 Problem Statement & Clinical Context
+> [!IMPORTANT]
+> **Hackathon Judge & Reviewer Note:** All **200 donors** and **5 hospitals** in the live deployment are realistic **seeded demo records** (no real individuals or real phone numbers are used). The 5-agent orchestration, ABO/Rh cross-match matrix, 90-day medical cooldown checks, Haversine distances, and **12/12 validation tests** are 100% real, deterministic production logic.
 
-| Metric | National Reality (Pakistan) | Operational Impact |
-| :--- | :--- | :--- |
-| **Thalassemia Demand** | **~100,000 patients** every 15 days | Requires predictable, recurring transfusion scheduling |
-| **Annual Blood Deficit** | **5,000,000+ units** needed annually | Severe supply fragmentation across cities |
-| **Voluntary Donation Rate** | **< 25%** voluntary donors | Families forced into 2 AM manual phone/social-media panics |
-| **Clinical Risk** | Unverified ABO/Rh & `<90-day` donations | High risk of hemolytic reactions or donor harm without automated gating |
+---
+
+## 📌 At a Glance: The Crisis & Our Solution
+
+| National Crisis (Pakistan) | Khoon-e-Hayat Autonomous Response |
+| :--- | :--- |
+| **~100,000 thalassemia patients** need blood every 15 days | One-click **15-Day Recurring Schedule** with auto-due tracking on Hospital Desk |
+| **5M+ blood units** annual deficit & **<25%** voluntary donations | Instant geospatial search across **all 8 ABO/Rh groups** + safe cross-matching |
+| **2 AM family panic** via unverified calls & social media | **End-to-end automated outreach** via Coordinator Phone Simulator in `<60s` |
+| **Clinical mismatch risk** & donors donating too early | **Mandatory Verifier Gate** blocks `<90-day` donations & health flags with audit logs |
 
 ---
 
 ## 🏗️ System Architecture
 
-Designed with **zero framework bloat** and **zero auth friction**: agents are pure, composable TypeScript functions orchestrated in-browser with real-time **Cloud Firestore** persistence and **Gemini 3.5 Flash Lite** structured extraction.
+Built as pure, zero-overhead TypeScript functions orchestrated in-browser—eliminating backend cold-starts and authentication walls while syncing live state to **Cloud Firestore**.
 
 ```mermaid
 flowchart LR
-    A["🎙️ Raw Input\n(Urdu/EN Voice or Text)"] --> B["1️⃣ Intake Agent\nGemini 3.5 Flash Lite\n+ Deterministic Fallback"]
-    B --> C["2️⃣ Matcher Agent\nABO/Rh Matrix +\nHaversine Geo-Rank"]
-    C --> D{"3️⃣ Verifier Agent\nClinical Safety Gate\n(<90d & Health Flags)"}
-    D -- "❌ Blocked (Audited)" --> E["📋 Rejected Matches Log\n(Explicit Reason Shown)"]
-    D -- "✅ Cleared" --> F["4️⃣ Coordinator Agent\nIn-App Phone Simulator\n(Ring + TTS + Accept/Decline)"]
-    F -- "⏳ No Answer (5m Timer)" --> G["5️⃣ Escalation Agent\nWidens Radius 25→50→1600km\n+ Alerts Hospital Desk"]
-    F -- "🤝 Confirmed" --> H["🏥 Hospital Desk\nFirestore Live Sync +\n15-Day Recurring Chip"]
+    Input["Raw Input (Urdu/EN Voice or Text)"] --> Intake["1. Intake Agent\nGemini 3.5 Flash Lite"]
+    Intake --> Matcher["2. Matcher Agent\nABO/Rh + Geo Distance"]
+    Matcher --> Verifier{"3. Verifier Agent\n90-Day & Health Gate"}
+    Verifier -->|Blocked| Rejected["Rejected Matches Log\nExplicit Reason Shown"]
+    Verifier -->|Cleared| Coordinator["4. Coordinator Agent\nDonor Phone Simulator"]
+    Coordinator -->|No Answer 5m| Escalation["5. Escalation Agent\nWidens 25 to 50 to 1600 km"]
+    Coordinator -->|Confirmed| Desk["Hospital Desk\nFirestore Sync + 15d Chip"]
 ```
 
 ---
 
-## ⚙️ Agent Pipeline Specifications
+## ⚙️ 5-Agent Orchestration Pipeline
 
-### 1. `IntakeAgent` — Bilingual Structured Extraction
-* **Role:** Converts unstructured emergency messages (*"O-negative needed, Aga Khan Karachi, surgery in 2 hours"*) into strict typed schemas (`bloodGroup`, `units`, `hospitalId`, `urgency`).
-* **Execution:** Calls `gemini-3.5-flash-lite` via Google AI Studio API on submit (zero extra "Parse" click required), with a **100% deterministic local regex/NLP fallback** if offline or unkeyed.
-* **Multimodal Support:** Native Urdu (`ur-PK`) and English (`en-US`) browser voice recognition via the Web Speech API.
-
-### 2. `MatcherAgent` — Clinical & Geospatial Ranking
-* **Role:** Evaluates all **200 donors** across **Karachi, Lahore, Faisalabad, and Gojra** covering all 8 ABO/Rh blood groups.
-* **Ranking Heuristic:**
-  1. **Clinical Compatibility:** Exact group match + clinically safe cross-matches (e.g., `O- → AB-` explicitly labeled as *"Compatible cross-match — O- is the universal donor"*).
-  2. **Geospatial Proximity:** Haversine great-circle distance to the target hospital.
-  3. **Recovery Recency:** Prioritizes eligible donors furthest past their last donation date.
-
-### 3. `VerifierAgent` — Hard Clinical Safety Gate *(Core Product)*
-* **Role:** Because an incompatible transfusion or premature donation is dangerous, verification is treated as the core product rather than an afterthought.
-* **Hard Rules:**
-  * Blocks any candidate with active **health flags**.
-  * Blocks any candidate who donated **under 90 days ago** (*"Donated N weeks ago — under 3 months"*).
-* **Auditability:** Every rejected donor and their exact medical disqualification reason is surfaced transparently in the **Rejected Matches** view.
-
-### 4. `CoordinatorAgent` — End-to-End Outreach Simulator
-* **Role:** Contacts cleared donors in strict priority order via the interactive **Donor Phone Simulator**.
-* **Capabilities:** Simulated incoming call UI, synthesized ringtone, Web Speech API text-to-speech briefing, cross-match badge indicator, and instant priority-queue advancement if a donor declines.
-
-### 5. `EscalationAgent` — Automated Fallback Loop
-* **Role:** Prevents silent coordination failures during critical windows via a **5-minute countdown ring**.
-* **Behavior:** Automatically expands the search radius (**25 km → 50 km**, doubling up to a **1,600 km** cap), dispatches the next verified candidate, and flags the **Hospital Desk**.
+| Step | Agent | Core Responsibility | Deterministic & AI Safeguards |
+| :--- | :--- | :--- | :--- |
+| **01** | **`IntakeAgent`** | Parses free-text or spoken Urdu/English requests into structured JSON (`bloodGroup`, `units`, `hospital`, `urgency`). | Uses **`gemini-3.5-flash-lite`** on submit (no extra "Parse" click) with an automatic local regex/NLP fallback. |
+| **02** | **`MatcherAgent`** | Ranks donors across **Karachi, Lahore, Faisalabad, and Gojra** (200 seeded donors, all 8 blood groups). | Ranks by ABO/Rh compatibility (including safe cross-matches like `O- → AB-`), Haversine distance, and recency. |
+| **03** | **`VerifierAgent`** | **Core Safety Product.** Audits every matched candidate against strict medical eligibility rules. | Automatically blocks health flags and donations **under 90 days ago** (*"Donated N weeks ago — under 3 months"*). |
+| **04** | **`CoordinatorAgent`** | Contacts cleared donors in priority order through the interactive **Donor Phone Simulator**. | Simulates incoming call ringtone, spoken TTS briefing, cross-match badge, and queue advance on decline. |
+| **05** | **`EscalationAgent`** | Prevents silent stalls during critical emergencies via a **5-minute countdown ring**. | Widens search radius (**25 km → 50 km**, doubling up to **1,600 km**) and alerts the Hospital Desk automatically. |
 
 ---
 
-## ✨ Product Surface & Capabilities
+## ✨ Key Product Capabilities
 
-* **🗺️ Live Dispatch & Geospatial Map:** Interactive **Leaflet + OpenStreetMap** canvas displaying hospital hubs, color-coded donor pins, dynamic dashed radius rings, and a step-by-step Multi-Agent Orchestration trace.
-* **🏥 Persistent Hospital Desk (`Firestore`):** Real-time KPI strip, interactive request history table (click any row to inspect on map), and national shortage context. Backed by **Cloud Firestore** so state persists cleanly across page reloads.
-* **🔁 Recurring Thalassemia Scheduler:** Toggle **"Repeat every 15 days"** on any request to automatically attach a `Recurring` badge and calculated next due date (`created + 15 days`) on the Hospital Desk.
-* **🌐 Full Urdu (RTL) Localization:** One-click translation of the entire interface into natural Urdu with proper right-to-left layout mirroring and high-contrast dark mode.
-* **💬 Grounded AI Assistant (*"Ask Khoon-e-Hayat"*):** Floating Q&A drawer powered by Gemini that answers strictly from system policy—explicitly refusing to hallucinate or issue clinical diagnoses.
-* **🛣️ *"How It Works on Real Data"* Roadmap Modal:** Accessible directly from the hero section to detail the production migration path: donor opt-in + OTP verification, hospital onboarding, SMS/WhatsApp gateway integration, privacy controls, and predictive shortage heatmaps.
+* **🗺️ Live Dispatch & Geospatial Map:** Real **Leaflet + OpenStreetMap** canvas displaying hospital markers, color-coded donor pins, dynamic dashed search-radius circles, and a live agent execution trace.
+* **📱 Donor Phone Simulator:** End-to-end call confirmation experience with ringtone, text-to-speech, compatible cross-match badges (`O- → AB- · Compatible cross-match — O- is the universal donor`), live ETAs, and Accept/Decline routing.
+* **🏥 Persistent Hospital Desk (`Firestore`):** Real-time KPI strip, interactive request history table (click any row to inspect on the map), and national context metrics—persisted across reloads via **Cloud Firestore**.
+* **🔁 Recurring Thalassemia Schedule:** Toggle **"Repeat every 15 days"** on the form to automatically attach a `Recurring` badge and next due date (`created + 15 days`) on the Hospital Desk.
+* **🌐 Full Urdu (RTL) + Voice Input:** One-click UI translation to Urdu (`اردو` right-to-left layout) plus native browser voice recognition (`Web Speech API` for `ur-PK` and `en-US`).
+* **💬 Grounded AI Assistant (*"Ask Khoon-e-Hayat"*):** Floating Q&A chat powered by Gemini that answers strictly from verified system rules—refusing to hallucinate or give medical diagnoses.
+* **🛣️ *"How It Works on Real Data"* Guide:** Built into the hero section to transparently outline our production roadmap (donor opt-in + OTP, hospital verification, SMS/WhatsApp dispatch, privacy controls, and shortage heatmaps).
+* **🌓 Accessible & Dark-Mode Ready:** High-contrast typography, ARIA screen-reader labels on agent traces, keyboard navigation, and system-aware Dark Mode.
 
 ---
 
-## 🛠️ 2026 Engineering Stack
+## 🛠️ 2026 Tech Stack
 
-| Domain | Technology | Engineering Rationale |
+| Layer | Technology | Role in System |
 | :--- | :--- | :--- |
-| **Core UI** | `React 19` + `TypeScript` + `Vite` | Concurrent rendering, strict end-to-end type safety, sub-second HMR |
-| **Styling** | `Tailwind CSS v4` | Zero-runtime CSS engine, native RTL Urdu support, system-aware Dark Mode |
-| **Intelligence** | `Gemini 3.5 Flash Lite` | Ultra-low-latency structured JSON extraction & grounded Q&A |
-| **Persistence** | `Firebase Cloud Firestore` + Seed Fallback | Real-time registry/request sync with a 3-second graceful fallback to local JSON |
-| **Mapping** | `Leaflet` + `OpenStreetMap` | Lightweight vector/tile rendering without proprietary map API lock-in |
-| **Quality & Edge** | `Oxlint` + `Vercel` | Rust-powered linting + global edge static/SPA delivery |
+| **Frontend** | `React 19` · `TypeScript` · `Vite` | Type-safe SPA with instant client-side agent orchestration |
+| **Styling** | `Tailwind CSS v4` | Utility-first styling, native RTL Urdu mirroring, Dark Mode |
+| **AI & NLP** | `Gemini 3.5 Flash Lite` (Google AI Studio) | Sub-second free-text emergency extraction & grounded Q&A |
+| **Database** | `Cloud Firestore` + Local Seed Fallback | Real-time donor/hospital registry & request history (3s fallback) |
+| **Geospatial** | `Leaflet` + `OpenStreetMap` | Interactive radius rings, donor pins, and hospital routing |
+| **Tooling & Edge** | `Oxlint` · `Vercel` | Rust-speed linting & global edge deployment |
 
 ---
 
-## 📂 Data Model & Repository Structure
+## 📂 Data Model & Seeds
 
-* **`donors` (`src/data/donors.seed.json` & Firestore):** 200 seeded donor records across 4 Pakistani cities with coordinates, ABO/Rh types, last-donation dates, and health flags.
-* **`hospitals` (`src/data/hospitals.seed.json` & Firestore):** 5 major hospital hubs with verified geo-coordinates.
-* **`requests` (Firestore):** Live dispatch logs and agent outcomes hydrated on boot.
+* **`donors` (`src/data/donors.seed.json` & Firestore):** 200 seeded donor profiles across 4 cities with geo-coordinates, ABO/Rh types, last-donation dates, and health flags.
+* **`hospitals` (`src/data/hospitals.seed.json` & Firestore):** 5 partner hospital hubs with verified coordinates.
+* **`requests` (Firestore):** Every submitted dispatch and its agent outcome is saved to Firestore and loaded onto the Hospital Desk on boot.
 
 ---
 
-## ⚡ Quick Start & Verification
+## ⚡ Quick Start & Validation
 
 ```bash
 # 1. Install dependencies
@@ -115,31 +103,29 @@ npm install
 
 # 2. Configure environment variables
 cp .env.example .env
-# Set VITE_GEMINI_API_KEY (Google AI Studio) and Firebase configuration keys
+# Add VITE_GEMINI_API_KEY (Google AI Studio) + Firebase config keys
 
-# 3. Run local development server (http://localhost:5173)
+# 3. Start local dev server (http://localhost:5173)
 npm run dev
 
-# 4. Execute the 12 deterministic safety, matching, and escalation tests
+# 4. Run 12 deterministic validation tests (matching, verification, escalation)
 npm run validate
 
-# 5. Lint and build production bundle
+# 5. Lint and build for production
 npm run lint && npm run build
 ```
 
 ---
 
-## 🛡️ Safety & Honesty Protocol
+## 🛡️ Honesty & Safety Commitments
 
-Built in strict adherence to hackathon engineering integrity:
-
-1. **Explicit Seed Disclosure:** All 200 donors in the registry are **seeded demo records**—no real individuals or real phone numbers are used (disclosed permanently in the application footer).
-2. **Transparent Simulation:** The **Donor Phone Simulator** models the exact coordinator outreach UX in place of live telecom SMS/voice calls.
-3. **Real Deterministic Engine:** The 5-agent orchestration, ABO/Rh cross-match matrix, 90-day medical cooldown checks, Haversine calculations, and **12/12 validation tests** are 100% real production logic.
-4. **Zero Fabricated Metrics:** Every ETA, distance, and verified/rejected count displayed on screen is computed dynamically from the active request state.
+1. **Seeded Data Transparency:** The donor registry is seeded demo data—explicitly disclosed in the app footer and never presented as real individuals.
+2. **Simulated Telecom Layer:** The in-app Donor Phone Simulator stands in for live carrier SMS/voice calls.
+3. **Real Verification Logic:** All matching algorithms, 90-day medical cooldown checks, Haversine distances, and **12/12 validation cases** are real, deterministic code.
+4. **Zero Invented Numbers:** Every ETA, distance, and verified/rejected count on screen is dynamically computed from the active request.
 
 ---
 
 <div align="center">
-  <sub>Engineered for <strong>DevFest 2026 Buildathon ("Agents of Change") — GDG Live Pakistan</strong> · Status: <strong>Production Live (Dec 4, 2026)</strong></sub>
+  <sub>Built for <strong>DevFest 2026 Buildathon ("Agents of Change") — GDG Live Pakistan</strong> · Status: <strong>Finished & Live (Dec 4, 2026)</strong></sub>
 </div>
