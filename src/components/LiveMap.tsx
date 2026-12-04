@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { SEEDED_DONORS, SEEDED_HOSPITALS } from "../lib/seed";
+import { SEEDED_DONORS, SEEDED_HOSPITALS, type SeededHospital } from "../lib/seed";
 import { donorCoords, hospitalCoords } from "../lib/geo";
 import { isEligible } from "../lib/bloodRules";
-import type { EmergencyRequest, MatchResult } from "../types";
+import type { Donor, EmergencyRequest, MatchResult } from "../types";
 import { useLang } from "../lib/i18n";
 
 /**
@@ -69,6 +69,8 @@ export default function LiveMap({
   radiusKm,
   visible = true,
   dark = false,
+  donors = SEEDED_DONORS,
+  hospitals = SEEDED_HOSPITALS,
 }: {
   request: EmergencyRequest | null;
   matches: MatchResult[] | null;
@@ -78,6 +80,10 @@ export default function LiveMap({
   visible?: boolean;
   /** Dark mode — the tile layer switches to CartoDB dark matter. */
   dark?: boolean;
+  /** Donors + hospitals to pin — the Firestore-loaded registry when
+      available, the local seed otherwise (identical data). */
+  donors?: Donor[];
+  hospitals?: SeededHospital[];
 }) {
   const { t } = useLang();
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -148,7 +154,7 @@ export default function LiveMap({
       return true;
     };
 
-    for (const donor of SEEDED_DONORS) {
+    for (const donor of donors) {
       if (!showDonor(donor.id)) continue;
       const isMatch = verifiedIds.has(donor.id);
       const dimmed = request !== null && !matchedIds.has(donor.id);
@@ -170,7 +176,7 @@ export default function LiveMap({
       markers.addLayer(marker);
     }
 
-    for (const hospital of SEEDED_HOSPITALS) {
+    for (const hospital of hospitals) {
       const pos = hospitalCoords(hospital);
       const isTarget = request?.hospital === hospital.name;
       const marker = L.marker([pos.lat, pos.lng], { icon: hospitalIcon(isTarget) });
@@ -189,7 +195,7 @@ export default function LiveMap({
     // "this._map is undefined" and blanked the whole page.
     let circleBounds: L.LatLngBounds | null = null;
     if (request) {
-      const target = SEEDED_HOSPITALS.find((h) => h.name === request.hospital);
+      const target = hospitals.find((h) => h.name === request.hospital);
       if (target) {
         const p = hospitalCoords(target);
         const circle = L.circle([p.lat, p.lng], {
@@ -208,7 +214,7 @@ export default function LiveMap({
     if (request && circleBounds) {
       map.fitBounds(circleBounds, { padding: [24, 24] });
     } else if (request && verifiedMatches.length > 0) {
-      const target = SEEDED_HOSPITALS.find((h) => h.name === request.hospital);
+      const target = hospitals.find((h) => h.name === request.hospital);
       const points: Array<[number, number]> = [];
       if (target) {
         const p = hospitalCoords(target);
@@ -226,12 +232,12 @@ export default function LiveMap({
       map.setView([29.8, 71.0], 6);
     }
     map.invalidateSize();
-  }, [request, matches, radiusKm, filter]);
+  }, [request, matches, radiusKm, filter, donors, hospitals]);
 
   const verifiedCount = (matches ?? []).filter((m) => m.verified).length;
   const rejectedCount = (matches ?? []).filter((m) => !m.verified).length;
   const targetHospital = request
-    ? SEEDED_HOSPITALS.find((h) => h.name === request.hospital)
+    ? hospitals.find((h) => h.name === request.hospital)
     : null;
 
   const chip = (f: MapFilter, label: string) => (

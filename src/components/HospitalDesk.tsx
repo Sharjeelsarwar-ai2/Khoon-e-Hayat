@@ -15,6 +15,9 @@ export interface HospitalDeskProps {
   radiusKm: number;
   /** Inspect a row on the Live Map — switches to Live Dispatch and re-runs that request. */
   onInspect?: (record: RequestRecord) => void;
+  /** History is loaded from Firestore (persistent across reloads)
+      rather than this session only — changes the honesty line. */
+  persistent?: boolean;
 }
 
 const STATUS_LABEL: Record<RequestRecord["status"], string> = {
@@ -41,7 +44,7 @@ const URGENCY_STYLE: Record<RequestRecord["urgency"], string> = {
  * ever shows requests actually submitted in this session. There is
  * no Desk Notes box — Gemini has none either.
  */
-export default function HospitalDesk({ history, verifiedCount, rejectedCount, radiusKm, onInspect }: HospitalDeskProps) {
+export default function HospitalDesk({ history, verifiedCount, rejectedCount, radiusKm, onInspect, persistent = false }: HospitalDeskProps) {
   const { t } = useLang();
   // A confirmed request (donor en route) is still an active emergency —
   // it only leaves the active count when there is no donor at all.
@@ -155,6 +158,22 @@ export default function HospitalDesk({ history, verifiedCount, rejectedCount, ra
                       <span className="font-mono text-[11px] tabular-nums text-muted">
                         {r.status === "confirmed" && r.etaMin != null ? `${r.etaMin} min` : "—"}
                       </span>
+                      {r.recurring && r.nextDueDate ? (
+                        <span className="mt-1.5 block">
+                          <Chip variant="bold" color="teal">
+                            {t("desk.recurring")}
+                          </Chip>{" "}
+                          <span className="text-[11px] font-semibold text-muted">
+                            {t("desk.nextDue", {
+                              date: new Date(r.nextDueDate).toLocaleDateString([], {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              }),
+                            })}
+                          </span>
+                        </span>
+                      ) : null}
                     </td>
                   </tr>
                 ))}
@@ -187,7 +206,7 @@ export default function HospitalDesk({ history, verifiedCount, rejectedCount, ra
       </div>
 
       <p className="mt-3 text-[13px] leading-relaxed text-muted">
-        {t("donorPhone.seededNote")} {t("desk.onlySession")}
+        {t("donorPhone.seededNote")} {persistent ? t("desk.persistent") : t("desk.onlySession")}
       </p>
     </div>
   );

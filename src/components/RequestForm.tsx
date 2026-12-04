@@ -1,11 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { HeartPulse, Mic, Sparkles } from "lucide-react";
 import { BLOOD_GROUPS, type BloodGroup, type EmergencyRequest, type Urgency } from "../types";
-import { SEEDED_HOSPITALS } from "../lib/seed";
+import { SEEDED_HOSPITALS, type SeededHospital } from "../lib/seed";
 import { parseRequestText } from "../agents/intake";
 import { useLang } from "../lib/i18n";
 
 export type RequestDraft = Omit<EmergencyRequest, "id" | "createdAt" | "status">;
+
+/**
+ * What the form hands App on submit, alongside the draft: the raw
+ * free text and whether it was already parsed (via "Parse with
+ * Intake"). App auto-parses unparsed text before running the
+ * pipeline, instead of silently using the dropdown defaults.
+ */
+export interface SubmitMeta {
+  freeText: string;
+  parsed: boolean;
+}
+
+/** What App hands back after a submit: the draft it actually ran (the
+    form's values plus any auto-parsed fields) and the Intake note. */
+export interface SubmitResult {
+  draft: RequestDraft;
+  note: string | null;
+}
 
 const URGENCY_LABELS: Record<Urgency, string> = {
   critical: "Critical — surgery within 2 hours",
@@ -31,23 +49,38 @@ function getSpeechRecognition(): SpeechRecognitionCtor | null {
 }
 
 export interface RequestFormProps {
-  onSubmit: (draft: RequestDraft) => void;
+  /** Runs the pipeline. Returns the draft actually run + the Intake
+      note, so the form can show the auto-parsed fields; null when the
+      submit was a no-op (duplicate of the active request). */
+  onSubmit: (draft: RequestDraft, meta?: SubmitMeta) => Promise<SubmitResult | null>;
   /** A demo preset chosen in the navbar — fills the form when `key` changes. */
   preset?: { draft: RequestDraft; key: number } | null;
   /** A pipeline is running — the submit button is disabled until it resolves. */
   submitting?: boolean;
+  /** Hospitals for the dropdown — the Firestore-loaded registry when
+      available, the local seed otherwise (identical data). */
+  hospitals?: SeededHospital[];
 }
 
-export default function RequestForm({ onSubmit, preset, submitting = false }: RequestFormProps) {
+export default function RequestForm({ onSubmit, preset, submitting = false, hospitals = SEEDED_HOSPITALS }: RequestFormProps) {
   const { t } = useLang();
   const [bloodGroup, setBloodGroup] = useState<BloodGroup>("O-");
-  const [hospital, setHospital] = useState(SEEDED_HOSPITALS[0].name);
+  const [hospital, setHospital] = useState(hospitals[0]?.name ?? SEEDED_HOSPITALS[0].name);
   const [urgency, setUrgency] = useState<Urgency>("critical");
   const [units, setUnits] = useState(2);
   const [contactName, setContactName] = useState("");
+  // Repeat every 15 days — thalassemia / regular transfusions. The
+  // next due date (createdAt + 15 days) is computed on submit and
+  // shown on the Desk.
+  const [recurring, setRecurring] = useState(false);
   const [freeText, setFreeText] = useState("");
   const [parsing, setParsing] = useState(false);
   const [intakeNote, setIntakeNote] = useState<string | null>(null);
+  // The exact text last parsed via "Parse with Intake". The form is
+  // "parsed" when the text is empty or unchanged since that parse —
+  // editing the text after parsing makes it unparsed again, so a
+  // submit auto-parses the new words.
+  const parsedTextRef = useRef("");
 
   // ---- Real voice input (browser speech recognition, Urdu + English) ----
   const [voiceSupported] = useState(() => getSpeechRecognition() !== null);
@@ -66,6 +99,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
     setUrgency(preset.draft.urgency);
     setUnits(preset.draft.units);
     setContactName(preset.draft.contactName);
+    setRecurring(preset.draft.recurring ?? false);
   }, [preset]);
 
   useEffect(() => () => recogRef.current?.stop(), []);
@@ -115,6 +149,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
       if (parsed.urgency) setUrgency(parsed.urgency);
       if (parsed.units) setUnits(parsed.units);
       if (parsed.contactName) setContactName(parsed.contactName);
+      parsedTextRef.current = freeText;
       setIntakeNote(note);
     } catch (e) {
       setIntakeNote(e instanceof Error ? e.message : "Intake could not parse that text.");
@@ -130,9 +165,32 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
     <form
       id="request"
       className="rounded-3xl border border-line bg-cream p-6 shadow-lift ring-1 ring-blood/10"
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        onSubmit({ bloodGroup, hospital, urgency, units, contactName: contactName.trim() || "Family member" });
+        const draft: RequestDraft = {
+          bloodGroup,
+          hospital,
+          urgency,
+          units,
+          contactName: contactName.trim() || "Family member",
+          recurring,
+        };
+        const meta: SubmitMeta = {
+          freeText,
+          parsed: !freeText.trim() || freeText === parsedTextRef.current,
+        };
+        const res = await onSubmit(draft, meta);
+        if (!res) return;
+        // Show the draft App actually ran (form values + auto-parsed
+        // fields), so the visible form matches the pipeline. The name
+        // field only syncs when a real name was used — an empty name
+        // stays empty instead of filling itself with "Family member".
+        setBloodGroup(res.draft.bloodGroup);
+        setHospital(res.draft.hospital);
+        setUrgency(res.draft.urgency);
+        setUnits(res.draft.units);
+        if (res.draft.contactName !== "Family member") setContactName(res.draft.contactName);
+        if (res.note) setIntakeNote(res.note);
       }}
     >
       <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-blood">{t("form.kicker")}</p>
@@ -227,7 +285,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
           value={hospital}
           onChange={(e) => setHospital(e.target.value)}
         >
-          {SEEDED_HOSPITALS.map((h) => (
+          {hospitals.map((h) => (
             <option key={h.id} value={h.name}>
               {h.name} — {h.city}
             </option>
@@ -260,6 +318,19 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
           value={units}
           onChange={(e) => setUnits(Math.min(10, Math.max(1, Number(e.target.value) || 1)))}
         />
+      </label>
+
+      <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white px-3.5 py-3 shadow-sm transition hover:bg-subtle/50 dark:bg-[#0b1120]">
+        <input
+          type="checkbox"
+          checked={recurring}
+          onChange={(e) => setRecurring(e.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-[#b91c1c]"
+        />
+        <span>
+          <span className="block text-[13px] font-semibold">{t("form.recurring")}</span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-muted">{t("form.recurringHint")}</span>
+        </span>
       </label>
 
       <label className="mt-4 block text-[13px] font-semibold">

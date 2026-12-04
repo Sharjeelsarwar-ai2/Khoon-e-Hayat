@@ -25,6 +25,10 @@ export interface EmergencyRequest {
   contactName: string;
   createdAt: string;
   status: "searching" | "donor-confirmed" | "escalated" | "no-donor-in-range" | "closed";
+  /** Repeat every 15 days (thalassemia / regular transfusions). */
+  recurring?: boolean;
+  /** ISO date of the next transfusion — createdAt + 15 days when recurring. */
+  nextDueDate?: string | null;
 }
 
 export interface MatchResult {
@@ -54,4 +58,8 @@ export interface RequestRecord {
   etaMin?: number | null;
   radiusKm: number;
   createdAt: string; // ISO timestamp
+  /** Repeat every 15 days (thalassemia / regular transfusions). */
+  recurring?: boolean;
+  /** ISO date of the next transfusion — createdAt + 15 days when recurring. */
+  nextDueDate?: string | null;
 }

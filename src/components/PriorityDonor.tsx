@@ -1,5 +1,5 @@
 import { daysSince } from "../lib/bloodRules";
-import { SEEDED_HOSPITALS } from "../lib/seed";
+import { SEEDED_HOSPITALS, type SeededHospital } from "../lib/seed";
 import { useLang } from "../lib/i18n";
 import Chip from "./boardui/Chip";
 import type { EmergencyRequest, MatchResult } from "../types";
@@ -26,6 +26,9 @@ export interface PriorityDonorProps {
   replies: Record<string, "accepted" | "declined">;
   verifiedCount: number;
   rejectedCount: number;
+  /** Hospitals for the city lookup — the Firestore-loaded registry
+      when available, the local seed otherwise (identical data). */
+  hospitals?: SeededHospital[];
 }
 
 /**
@@ -46,6 +49,7 @@ export default function PriorityDonor({
   replies,
   verifiedCount,
   rejectedCount,
+  hospitals = SEEDED_HOSPITALS,
 }: PriorityDonorProps) {
   const { t } = useLang();
 
@@ -109,7 +113,7 @@ export default function PriorityDonor({
         ? t("priority.lastDonatedToday")
         : t("priority.lastDonatedDays", { n: days });
   const hospitalCity =
-    SEEDED_HOSPITALS.find((h) => h.name === request.hospital)?.city ?? donor.donor.city;
+    hospitals.find((h) => h.name === request.hospital)?.city ?? donor.donor.city;
 
   return (
     <section

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, AlarmClock, Droplets, Hospital, Inbox, Moon, Phone, PhoneCall, ShieldCheck, Sun, Users } from "lucide-react";
-import RequestForm, { type RequestDraft } from "./components/RequestForm";
+import RequestForm, { type RequestDraft, type SubmitMeta, type SubmitResult } from "./components/RequestForm";
+import { parseRequestText } from "./agents/intake";
 import AgentTrace, { type AgentStatus } from "./components/AgentTrace";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LiveMap from "./components/LiveMap";
@@ -16,14 +17,15 @@ import Counter from "./components/boardui/Counter";
 import ChatPanel from "./components/ChatPanel";
 import RealDataGuide from "./components/RealDataGuide";
 import { DonorPage, EscalationPage, HospitalPage, RejectedPage } from "./components/PanelPages";
-import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
+import { SEEDED_DONORS, SEEDED_HOSPITALS, type SeededHospital } from "./lib/seed";
+import { loadHistory, loadRegistry, saveRequest, updateRequest } from "./services/firestore";
 import { distancesFromHospital } from "./lib/geo";
 import { rankDonors } from "./agents/matcher";
 import { buildContactMessage } from "./agents/coordinator";
 import { INITIAL_RADIUS_KM, MAX_RADIUS_KM, widenRadius } from "./agents/escalation";
 import { LangProvider, useLang } from "./lib/i18n";
 import { DEMO_PRESETS, type DemoPreset } from "./lib/presets";
-import type { EmergencyRequest, MatchResult, RequestRecord } from "./types";
+import type { Donor, EmergencyRequest, MatchResult, RequestRecord } from "./types";
 
 type Stage =
   | "idle"
@@ -176,6 +178,9 @@ function AppInner() {
   }, [panelPage]);
 
   const [request, setRequest] = useState<EmergencyRequest | null>(null);
+  // True while an unparsed free text is being auto-parsed on submit —
+  // the Find donors button stays disabled until the parse lands.
+  const [autoParsing, setAutoParsing] = useState(false);
   const [matches, setMatches] = useState<MatchResult[] | null>(null);
   const [stage, setStage] = useState<Stage>("idle");
   const [radiusKm, setRadiusKm] = useState(INITIAL_RADIUS_KM);
@@ -189,6 +194,35 @@ function AppInner() {
   const presetKeyRef = useRef(0);
   // Hospital Desk: every request submitted this session, latest first.
   const [history, setHistory] = useState<RequestRecord[]>([]);
+  // The donor registry + hospitals — Firestore first (3s timeout),
+  // local seed as the fallback. The two hold identical data, so the
+  // fallback is invisible; `registrySource` records which one is
+  // live (surfaced as data-registry on the page root for checks).
+  const [donors, setDonors] = useState<Donor[]>(SEEDED_DONORS);
+  const [hospitals, setHospitals] = useState<SeededHospital[]>(SEEDED_HOSPITALS);
+  const [registrySource, setRegistrySource] = useState<"seed" | "firestore">("seed");
+  useEffect(() => {
+    let cancelled = false;
+    loadRegistry().then((reg) => {
+      if (cancelled || !reg) return;
+      setDonors(reg.donors);
+      setHospitals(reg.hospitals);
+      setRegistrySource("firestore");
+    });
+    // Desk history survives a reload — Firestore rows merge in under
+    // this session's rows (local rows win on an id clash, they are
+    // fresher than anything already written).
+    loadHistory().then((rows) => {
+      if (cancelled || rows.length === 0) return;
+      setHistory((prev) => {
+        const seen = new Set(prev.map((r) => r.id));
+        return [...prev, ...rows.filter((r) => !seen.has(r.id))];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   // Product view — like the Gemini app, the Donor Phone and Hospital
   // Desk are separate views, NOT sections on the main screen. The main
   // screen is Live Dispatch only. The view lives in the URL hash
@@ -215,6 +249,9 @@ function AppInner() {
 
   const updateRecord = useCallback((id: string, patch: Partial<RequestRecord>) => {
     setHistory((prev) => prev.map((r) => (r.id === id ? { ...r, ...patch } : r)));
+    // The same outcome lands in Firestore, so the Desk row survives a
+    // reload. Fire-and-forget — updateRequest never throws.
+    void updateRequest(id, patch);
   }, []);
 
   const verified = (matches ?? []).filter((m) => m.verified);
@@ -238,15 +275,15 @@ function AppInner() {
     await sleep(500);
     if (myRun !== runIdRef.current) return;
     const hospital =
-      SEEDED_HOSPITALS.find((h) => h.name === request.hospital) ?? SEEDED_HOSPITALS[0];
+      hospitals.find((h) => h.name === request.hospital) ?? hospitals[0];
     // Widen until the wider circle holds an uncontacted verified donor, or the max is hit.
     let radius = radiusKm;
     let results: MatchResult[] = matches ?? [];
     let remaining: MatchResult[] = [];
     while (radius < MAX_RADIUS_KM) {
       radius = Math.min(widenRadius(radius), MAX_RADIUS_KM);
-      const distances = distancesFromHospital(hospital, SEEDED_DONORS);
-      results = rankDonors(SEEDED_DONORS, distances, request, new Date(), radius);
+      const distances = distancesFromHospital(hospital, donors);
+      results = rankDonors(donors, distances, request, new Date(), radius);
       remaining = results.filter((m) => m.verified && !(m.donor.id in replies));
       if (remaining.length > 0) break;
     }
@@ -262,7 +299,7 @@ function AppInner() {
       setRequest({ ...request, status: "no-donor-in-range" });
       updateRecord(request.id, { status: "no-donor" });
     }
-  }, [request, matches, radiusKm, replies, stage, updateRecord]);
+  }, [request, matches, radiusKm, replies, stage, updateRecord, donors, hospitals]);
 
   const handleReply = (reply: "accepted" | "declined") => {
     if (!contacting || !request) return;
@@ -284,7 +321,23 @@ function AppInner() {
     if (left.length === 0) escalate();
   };
 
-  const handleSubmit = async (draft: RequestDraft) => {
+  const handleSubmit = async (draft: RequestDraft, meta?: SubmitMeta): Promise<SubmitResult | null> => {
+    let merged = draft;
+    let note: string | null = null;
+    // Free text typed but never parsed: run Intake now and merge the
+    // parsed fields over the form values — otherwise the typed words
+    // would be silently ignored and the dropdown defaults submitted
+    // instead. The button is disabled while this runs (autoParsing).
+    if (meta && meta.freeText.trim() && !meta.parsed) {
+      setAutoParsing(true);
+      try {
+        const result = await parseRequestText(meta.freeText);
+        merged = { ...draft, ...result.parsed };
+        note = `Auto-parsed your text on submit — ${result.note}`;
+      } finally {
+        setAutoParsing(false);
+      }
+    }
     // Duplicate guard: a preset auto-submits, and a second click on
     // "Find donors" (or the same preset) while that request is still
     // active would create a second, identical request + Desk row.
@@ -294,12 +347,12 @@ function AppInner() {
     if (
       request &&
       activeStages.includes(stage) &&
-      request.bloodGroup === draft.bloodGroup &&
-      request.hospital === draft.hospital &&
-      request.units === draft.units &&
-      request.urgency === draft.urgency
+      request.bloodGroup === merged.bloodGroup &&
+      request.hospital === merged.hospital &&
+      request.units === merged.units &&
+      request.urgency === merged.urgency
     ) {
-      return;
+      return null;
     }
     const runId = ++runIdRef.current;
     // Bring the agent activity into view — after the form, the
@@ -308,14 +361,24 @@ function AppInner() {
     // panel is sticky once it is in view, so it stays put after this.
     document.getElementById("agents")?.scrollIntoView({ behavior: "smooth", block: "start" });
     const req: EmergencyRequest = {
-      ...draft,
+      ...merged,
       id: `req-${Date.now()}`,
       createdAt: new Date().toISOString(),
       status: "searching",
     };
+    // Recurring schedule — thalassemia / regular transfusions: the
+    // next one is due 15 days after this request. The Desk shows the
+    // badge + date, and the record carries both to Firestore.
+    if (req.recurring) {
+      const due = new Date(req.createdAt);
+      due.setDate(due.getDate() + 15);
+      req.nextDueDate = due.toISOString();
+    } else {
+      req.nextDueDate = null;
+    }
     const hospital =
-      SEEDED_HOSPITALS.find((h) => h.name === draft.hospital) ?? SEEDED_HOSPITALS[0];
-    const distances = distancesFromHospital(hospital, SEEDED_DONORS);
+      hospitals.find((h) => h.name === merged.hospital) ?? hospitals[0];
+    const distances = distancesFromHospital(hospital, donors);
     setReplies({});
     setConfirmed(null);
     setEscalated(false);
@@ -326,39 +389,43 @@ function AppInner() {
     // The pipeline steps through visibly (short pauses) so the trace shows each agent working.
     setStage("intake");
     await sleep(500);
-    if (runId !== runIdRef.current) return;
+    if (runId !== runIdRef.current) return null;
     setStage("matching");
     await sleep(500);
-    if (runId !== runIdRef.current) return;
-    const results = rankDonors(SEEDED_DONORS, distances, req, new Date(), INITIAL_RADIUS_KM);
+    if (runId !== runIdRef.current) return null;
+    const results = rankDonors(donors, distances, req, new Date(), INITIAL_RADIUS_KM);
     setMatches(results);
     setStage("verifying");
     await sleep(500);
-    if (runId !== runIdRef.current) return;
+    if (runId !== runIdRef.current) return null;
     const verifiedNow = results.filter((m) => m.verified);
     const rejectedNow = results.filter((m) => !m.verified);
-    setHistory((prev) => [
-      {
-        id: req.id,
-        hospital: req.hospital,
-        bloodGroup: req.bloodGroup,
-        units: req.units,
-        urgency: req.urgency,
-        status: verifiedNow.length === 0 ? "no-donor" : "searching",
-        verifiedCount: verifiedNow.length,
-        rejectedCount: rejectedNow.length,
-        confirmedName: null,
-        radiusKm: INITIAL_RADIUS_KM,
-        createdAt: req.createdAt,
-      },
-      ...prev,
-    ]);
+    const record: RequestRecord = {
+      id: req.id,
+      hospital: req.hospital,
+      bloodGroup: req.bloodGroup,
+      units: req.units,
+      urgency: req.urgency,
+      status: verifiedNow.length === 0 ? "no-donor" : "searching",
+      verifiedCount: verifiedNow.length,
+      rejectedCount: rejectedNow.length,
+      confirmedName: null,
+      radiusKm: INITIAL_RADIUS_KM,
+      createdAt: req.createdAt,
+      recurring: req.recurring ?? false,
+      nextDueDate: req.nextDueDate ?? null,
+    };
+    setHistory((prev) => [record, ...prev]);
+    // The same record lands in Firestore, so the Desk row survives a
+    // reload. Fire-and-forget — saveRequest never throws.
+    void saveRequest(record);
     if (verifiedNow.length === 0) {
       setStage("no-donor");
       setRequest({ ...req, status: "no-donor-in-range" });
-      return;
+      return { draft: merged, note };
     }
     setStage("coordinating");
+    return { draft: merged, note };
   };
 
   /** A demo preset: fill the form and run the full pipeline from one click. */
@@ -518,6 +585,8 @@ function AppInner() {
           confirmed={confirmed}
           escalated={escalated}
           radiusKm={radiusKm}
+          hospitals={hospitals}
+          persistent={registrySource === "firestore"}
           history={history}
         />
       </div>
@@ -525,7 +594,7 @@ function AppInner() {
   }
 
   return (
-    <div id="top" dir={dir} lang={lang} className="min-h-screen w-full">
+    <div id="top" dir={dir} lang={lang} className="min-h-screen w-full" data-registry={registrySource}>
       {/* Top header — white, hairline border (Gemini's header): logo,
           the live ECG pill, the ONE tab bar (centred), scenario picker,
           language. No bottom nav bar. */}
@@ -766,7 +835,8 @@ function AppInner() {
               <RequestForm
                 onSubmit={handleSubmit}
                 preset={preset}
-                submitting={["intake", "matching", "verifying", "coordinating", "escalating"].includes(stage)}
+                hospitals={hospitals}
+                submitting={autoParsing || ["intake", "matching", "verifying", "coordinating", "escalating"].includes(stage)}
               />
               <PriorityDonor
                 donor={verified[0] ?? null}
@@ -776,9 +846,10 @@ function AppInner() {
                 replies={replies}
                 verifiedCount={verified.length}
                 rejectedCount={rejected.length}
+                hospitals={hospitals}
               />
             </div>
-              <LiveMap request={request} matches={matches} radiusKm={radiusKm} visible={view === "dispatch"} dark={theme === "dark"} />
+              <LiveMap request={request} matches={matches} radiusKm={radiusKm} visible={view === "dispatch"} dark={theme === "dark"} donors={donors} hospitals={hospitals} />
               <AgentTrace
                 activeIndex={activeIndex}
                 completed={completed}
@@ -911,6 +982,7 @@ function AppInner() {
                 rejectedCount={rejected.length}
                 radiusKm={radiusKm}
                 onInspect={handleInspectRecord}
+                persistent={registrySource === "firestore"}
               />
               <a
                 href="#/hospital"

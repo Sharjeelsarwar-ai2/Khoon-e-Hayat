@@ -4,7 +4,7 @@ import DonorCard from "./DonorCard";
 import HospitalDesk from "./HospitalDesk";
 import StatCard from "./boardui/StatCard";
 import { useLang } from "../lib/i18n";
-import { SEEDED_HOSPITALS } from "../lib/seed";
+import { SEEDED_HOSPITALS, type SeededHospital } from "../lib/seed";
 import { ESCALATION_WINDOW_MS, INITIAL_RADIUS_KM, MAX_RADIUS_KM } from "../agents/escalation";
 import type { EmergencyRequest, MatchResult, RequestRecord } from "../types";
 
@@ -314,6 +314,8 @@ export function HospitalPage({
   escalated,
   radiusKm,
   history,
+  hospitals = SEEDED_HOSPITALS,
+  persistent = false,
 }: {
   request: EmergencyRequest | null;
   verifiedCount: number;
@@ -322,6 +324,11 @@ export function HospitalPage({
   escalated: boolean;
   radiusKm: number;
   history: RequestRecord[];
+  /** Hospitals in the network — the Firestore-loaded registry when
+      available, the local seed otherwise (identical data). */
+  hospitals?: SeededHospital[];
+  /** History is loaded from Firestore (persistent across reloads). */
+  persistent?: boolean;
 }) {
   return (
     <PageShell
@@ -335,6 +342,7 @@ export function HospitalPage({
           verifiedCount={verifiedCount}
           rejectedCount={rejectedCount}
           radiusKm={radiusKm}
+          persistent={persistent}
         />
       </div>
       <div
@@ -359,6 +367,16 @@ export function HospitalPage({
             <li className="text-muted">
               {verifiedCount} verified · {rejectedCount} rejected · searching within {radiusKm} km
             </li>
+            {request.recurring && request.nextDueDate ? (
+              <li className="font-semibold text-teal-700 dark:text-teal-300">
+                Recurring — next transfusion due{" "}
+                {new Date(request.nextDueDate).toLocaleDateString([], {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </li>
+            ) : null}
             <li className="font-semibold text-ink">
               {confirmed
                 ? `${confirmed.donor.name} confirmed — en route.`
@@ -375,10 +393,10 @@ export function HospitalPage({
       >
         <h2 className="flex items-center gap-2 font-display text-xl">
           <Building2 className="h-5 w-5 text-blood" aria-hidden="true" />
-          Hospitals in the network — {SEEDED_HOSPITALS.length}
+          Hospitals in the network — {hospitals.length}
         </h2>
         <ul className="mt-4 space-y-2.5">
-          {SEEDED_HOSPITALS.map((h) => (
+          {hospitals.map((h) => (
             <li key={h.id} className="rounded-2xl bg-cream px-4 py-3 ring-1 ring-line">
               <p className="text-sm font-semibold">{h.name}</p>
               <p className="mt-0.5 text-sm text-muted">{h.city}</p>
