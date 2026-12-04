@@ -764,6 +764,8 @@ function AppInner() {
                 startedAt={startedAt}
                 showDonorPhone={contacting !== null || confirmed !== null}
                 onOpenDonorPhone={() => switchView("phone")}
+                isContacting={contacting !== null}
+                onReply={handleReply}
               />
             </div>
             <section className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

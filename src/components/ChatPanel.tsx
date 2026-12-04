@@ -45,23 +45,23 @@ export default function ChatPanel() {
       {open && (
         <section
           aria-label={t("chat.title")}
-          className="fixed right-5 bottom-24 z-[60] flex h-[520px] max-h-[70vh] w-[380px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl border border-line bg-cream shadow-lift"
+          className="fixed right-5 bottom-24 z-[60] flex h-[520px] max-h-[70vh] w-[380px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-3xl border border-white/20 bg-linear-to-br from-blood-dark via-blood to-blood-bright text-white shadow-lift"
         >
-          <header className="flex items-start gap-3 border-b border-line px-4 py-3">
-            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-blood-bright via-blood to-blood-dark text-white shadow-glow">
+          <header className="flex items-start gap-3 border-b border-white/20 px-4 py-3">
+            <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-blood shadow-glow">
               <Droplets className="h-5 w-5" aria-hidden="true" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate font-display text-[17px] leading-tight text-ink">
+              <span className="block truncate font-display text-[17px] leading-tight text-white">
                 {t("chat.title")}
               </span>
-              <span className="mt-0.5 block text-xs leading-snug text-muted">{t("chat.subtitle")}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-white/70">{t("chat.subtitle")}</span>
             </span>
             <button
               type="button"
               onClick={() => setOpen(false)}
               aria-label={t("chat.close")}
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition hover:bg-subtle hover:text-ink"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white"
             >
               <X className="h-4.5 w-4.5" aria-hidden="true" />
             </button>
@@ -75,7 +75,7 @@ export default function ChatPanel() {
                     key={key}
                     type="button"
                     onClick={() => void send(t(key))}
-                    className="rounded-2xl border border-line bg-subtle px-3.5 py-2.5 text-left text-sm leading-snug text-ink transition hover:border-blood hover:text-blood"
+                    className="rounded-2xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-left text-sm leading-snug text-white transition hover:border-white/40 hover:bg-white/20"
                   >
                     {t(key)}
                   </button>
@@ -88,8 +88,8 @@ export default function ChatPanel() {
                     key={i}
                     className={
                       m.role === "user"
-                        ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-blood px-3.5 py-2.5 text-sm leading-relaxed text-white"
-                        : "max-w-[85%] self-start rounded-2xl rounded-bl-md bg-subtle px-3.5 py-2.5 text-sm leading-relaxed text-ink"
+                        ? "max-w-[85%] self-end rounded-2xl rounded-br-md bg-white px-3.5 py-2.5 text-sm leading-relaxed text-blood-dark"
+                        : "max-w-[85%] self-start rounded-2xl rounded-bl-md bg-white/10 px-3.5 py-2.5 text-sm leading-relaxed text-white"
                     }
                   >
                     {m.text}
@@ -98,11 +98,11 @@ export default function ChatPanel() {
                 {loading && (
                   <li
                     aria-label="Assistant is typing"
-                    className="flex items-center gap-1.5 self-start rounded-2xl rounded-bl-md bg-subtle px-4 py-3"
+                    className="flex items-center gap-1.5 self-start rounded-2xl rounded-bl-md bg-white/10 px-4 py-3"
                   >
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:0ms]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:150ms]" />
-                    <span className="h-2 w-2 animate-bounce rounded-full bg-muted [animation-delay:300ms]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:0ms]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:150ms]" />
+                    <span className="h-2 w-2 animate-bounce rounded-full bg-white/80 [animation-delay:300ms]" />
                   </li>
                 )}
               </ol>
@@ -110,7 +110,7 @@ export default function ChatPanel() {
           </div>
 
           <form
-            className="flex items-center gap-2 border-t border-line px-3 py-3"
+            className="flex items-center gap-2 border-t border-white/20 px-3 py-3"
             onSubmit={(e) => {
               e.preventDefault();
               void send(input);
@@ -123,13 +123,13 @@ export default function ChatPanel() {
               placeholder={t("chat.placeholder")}
               aria-label={t("chat.placeholder")}
               disabled={loading}
-              className="min-w-0 flex-1 rounded-full border border-line bg-subtle px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-blood focus:outline-none disabled:opacity-60"
+              className="min-w-0 flex-1 rounded-full border border-white/30 bg-white px-4 py-2.5 text-sm text-ink placeholder:text-muted focus:border-white focus:outline-none disabled:opacity-60"
             />
             <button
               type="submit"
               disabled={input.trim() === "" || loading}
               aria-label={t("chat.send")}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blood text-white shadow-glow transition hover:bg-blood-bright disabled:opacity-40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-blood shadow-glow transition hover:bg-white/90 disabled:opacity-40"
             >
               <Send className="h-4.5 w-4.5" aria-hidden="true" />
             </button>

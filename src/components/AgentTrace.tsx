@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { AlarmClock, Inbox, PhoneCall, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { AlarmClock, Check, Inbox, PhoneCall, ShieldCheck, Users, X, type LucideIcon } from "lucide-react";
 import { useLang } from "../lib/i18n";
 import Chip, { type ChipColor } from "./boardui/Chip";
 import Counter from "./boardui/Counter";
@@ -40,6 +40,10 @@ export interface AgentTraceProps {
   showDonorPhone?: boolean;
   /** Switch the product view to the Donor Phone (instead of an anchor). */
   onOpenDonorPhone?: () => void;
+  /** True while a donor's phone is actually ringing (a call to answer). */
+  isContacting?: boolean;
+  /** Answer the ringing call — the same handler the Donor Phone uses. */
+  onReply?: (reply: "accepted" | "declined") => void;
 }
 
 type OrchEvent = {
@@ -77,6 +81,8 @@ export default function AgentTrace({
   startedAt = null,
   showDonorPhone,
   onOpenDonorPhone,
+  isContacting = false,
+  onReply,
 }: AgentTraceProps) {
   const { t } = useLang();
   const isIdle = activeIndex === -1;
@@ -199,13 +205,35 @@ export default function AgentTrace({
           {eventDetail ?? details[i]}
         </span>
         {showDonorPhone && step.key === "coordinator" && isActive && (
-          <button
-            type="button"
-            onClick={onOpenDonorPhone}
-            className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
-          >
-            {t("agents.openDonorPhone")}
-          </button>
+          <span className="mt-2 flex flex-wrap items-center gap-2">
+            {isContacting && onReply && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => onReply("accepted")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-emerald-700"
+                >
+                  <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("donorPhone.accept")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onReply("declined")}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-rose-600 px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-rose-700"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("donorPhone.decline")}
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={onOpenDonorPhone}
+              className="inline-flex items-center gap-1.5 rounded-full bg-blood px-3.5 py-2 text-xs font-semibold text-white shadow-glow transition hover:bg-blood-dark"
+            >
+              {t("agents.openDonorPhone")}
+            </button>
+          </span>
         )}
       </li>
     );

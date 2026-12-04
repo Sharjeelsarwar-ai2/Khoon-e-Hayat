@@ -6,8 +6,8 @@
 /*
  * Khoon-e-Hayat — urgent but calm, premium.
  * Deep red accent on a clean off-white / ink base.
- * Tokens follow the Gemini reference: flat #F8F7F4 page, pure white
- * cards, hairline borders, subtle #F4F2ED panels. No purple, no
+ * Tokens follow the Gemini reference: flat warm-cream page, pure white
+ * cards, hairline borders, subtle warm panels. No purple, no
  * rainbow gradient.
  */
 @theme {
@@ -16,9 +16,9 @@
   --color-blood-dark: #7f1d1d;
   --color-blood-soft: #fef2f2;
   --color-blood-wash: #fdecec;
-  --color-paper: #f8f7f4;
+  --color-paper: #f7f1e7;
   --color-cream: #ffffff;
-  --color-subtle: #f4f2ed;
+  --color-subtle: #f3eee2;
   --color-ink: #0b1120;
   --color-muted: #475569;
   --color-line: rgb(15 23 42 / 0.085);
@@ -79,14 +79,19 @@ html {
 }
 
 body {
-  /* Flat solid warm off-white — the Gemini canvas. No texture, no
-     gradient, no dot grid on the page itself. */
-  background-color: #f8f7f4;
+  /* Warm cream page with the previous faint dot grid, kept subtle
+     so the white cards still pop. The colour comes from the paper
+     token, so light and dark stay in sync. */
+  background-color: var(--color-paper);
+  background-image: radial-gradient(#e8dfc9 1px, transparent 1px);
+  background-size: 24px 24px;
   color: var(--color-ink);
   font-family: var(--font-sans);
 }
 .dark body {
   background-color: #0b1120;
+  background-image: radial-gradient(#1e293b 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
 /*
