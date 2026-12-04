@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, AlarmClock, Droplets, Hospital, Inbox, Moon, Phone, PhoneCall, ShieldCheck, Sun, Users } from "lucide-react";
 import RequestForm, { type RequestDraft } from "./components/RequestForm";
 import AgentTrace, { type AgentStatus } from "./components/AgentTrace";
+import ErrorBoundary from "./components/ErrorBoundary";
 import LiveMap from "./components/LiveMap";
 import RejectedMatch from "./components/RejectedMatch";
 import EscalationTimer from "./components/EscalationTimer";
@@ -145,7 +146,9 @@ function readViewFromHash(): ProductView {
 export default function App() {
   return (
     <LangProvider>
-      <AppInner />
+      <ErrorBoundary>
+        <AppInner />
+      </ErrorBoundary>
     </LangProvider>
   );
 }
@@ -643,7 +646,7 @@ function AppInner() {
                 and the real numbers in a compact 2×2 block on the right,
                 so the live product (form + map) starts near the top of
                 the first screen. */}
-            <header className="relative mt-4 overflow-hidden rounded-[2rem] bg-linear-to-br from-blood-dark via-blood to-blood-bright px-6 py-7 text-white shadow-[0_8px_16px_rgb(10_20_24/0.05),0_32px_80px_-28px_rgb(127_29_29/0.45)] sm:px-8 sm:py-8">
+            <header className="hero-in relative mt-4 overflow-hidden rounded-[2rem] bg-linear-to-br from-blood-dark via-blood to-blood-bright px-6 py-5 text-white shadow-[0_8px_16px_rgb(10_20_24/0.05),0_32px_80px_-28px_rgb(127_29_29/0.45)] sm:px-8 sm:py-6">
               {/* Soft radial glow + dot texture, so the red has depth. */}
               <span
                 className="pointer-events-none absolute -right-20 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl"
@@ -672,13 +675,13 @@ function AppInner() {
                       {t("hero.live")}
                     </span>
                   </p>
-                  <h1 className="mt-3 font-display text-4xl leading-[1.05] tracking-tight sm:text-5xl">
+                  <h1 className="mt-3 font-display text-3xl leading-[1.05] tracking-tight sm:text-4xl">
                     {t("hero.title")}
                   </h1>
                   <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/85 sm:text-[15px]">
                     {t("hero.tagline")}
                   </p>
-                  <div className="mt-5 flex flex-wrap gap-3">
+                  <div className="mt-4 flex flex-wrap gap-3">
                     <a
                       href="#request"
                       onClick={() => setView("dispatch")}
@@ -694,7 +697,7 @@ function AppInner() {
                     </a>
                   </div>
                 </div>
-                <div className="grid shrink-0 grid-cols-2 gap-2.5 lg:w-72">
+                <div className="grid shrink-0 grid-cols-2 gap-2 lg:w-64">
                   {[
                     { value: "200", label: t("hero.donors") },
                     { value: "5", label: t("hero.hospitals") },
@@ -703,10 +706,10 @@ function AppInner() {
                   ].map((stat) => (
                     <div
                       key={stat.label}
-                      className="rounded-2xl border border-white/20 bg-white/10 px-3.5 py-2.5 backdrop-blur-sm"
+                      className="rounded-2xl border border-white/20 bg-white/10 px-3 py-2 backdrop-blur-sm"
                     >
-                      <p className="font-display text-xl leading-none sm:text-2xl">{stat.value}</p>
-                      <p className="mt-1 text-[11px] leading-snug text-white/75">{stat.label}</p>
+                      <p className="font-display text-lg leading-none sm:text-xl">{stat.value}</p>
+                      <p className="mt-1 text-[10px] leading-snug text-white/75">{stat.label}</p>
                     </div>
                   ))}
                 </div>
@@ -737,7 +740,7 @@ function AppInner() {
               and recreated on every tab switch. */}
           <div className={view === "dispatch" ? "" : "hidden"}>
             <div className="mt-4 grid gap-4 lg:grid-cols-[340px_1fr_320px]">
-            <div className="min-w-0 space-y-4">
+            <div className="order-1 min-w-0 space-y-4 lg:order-1">
               <RequestForm
                 onSubmit={handleSubmit}
                 preset={preset}

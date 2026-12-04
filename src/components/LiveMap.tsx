@@ -182,6 +182,11 @@ export default function LiveMap({
     // The map then fits the CIRCLE's bounds (not just the match points),
     // so the whole boundary is in view — the circle used to be larger
     // than the fitted view and its edge fell outside the screen.
+    // The bounds are computed from the centre + radius WITHOUT the
+    // map (LatLng.toBounds), never circle.getBounds(): getBounds()
+    // reads this._map, and the circle is only on the map once its
+    // layer group is — on a remount that ordering threw
+    // "this._map is undefined" and blanked the whole page.
     let circleBounds: L.LatLngBounds | null = null;
     if (request) {
       const target = SEEDED_HOSPITALS.find((h) => h.name === request.hospital);
@@ -196,7 +201,7 @@ export default function LiveMap({
           fillOpacity: 0.18,
         });
         circle.addTo(markers);
-        circleBounds = circle.getBounds();
+        circleBounds = L.latLng(p.lat, p.lng).toBounds(radiusKm * 1000);
       }
     }
 
@@ -246,7 +251,7 @@ export default function LiveMap({
   );
 
   return (
-    <div id="map">
+    <div id="map" className="order-3 lg:order-2">
       {/* Map header — hospital, live counts, and the pin filters. */}
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-cream px-5 py-3.5 shadow-soft">
         <div className="min-w-0">
@@ -260,8 +265,7 @@ export default function LiveMap({
             <p className="mt-0.5 text-[13px] text-muted">
               {matches === null
                 ? t("map.matching")
-                : `${verifiedCount} ${t("map.verified").toLowerCase()} · ${rejectedCount}{" "}`}
-              {t("map.rejected").toLowerCase()} · {radiusKm} km
+                : `${verifiedCount} ${t("map.verified").toLowerCase()} · ${rejectedCount} ${t("map.rejected").toLowerCase()} · ${radiusKm} km`}
             </p>
           )}
         </div>

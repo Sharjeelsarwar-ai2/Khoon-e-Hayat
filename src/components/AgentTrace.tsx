@@ -181,7 +181,10 @@ export default function AgentTrace({
     const isActive = i === activeIndex;
     const Icon = step.icon;
     return (
-      <li key={step.key} className="rounded-xl border border-line bg-cream p-3">
+      <li
+        key={`${step.key}:${status}`}
+        className="orch-entry-in rounded-xl border border-line bg-cream p-3"
+      >
         <span className="flex items-center gap-2">
           <span className="font-mono text-[11px] tabular-nums text-muted">
             {time ? fmtClock(time) : "—"}
@@ -242,7 +245,7 @@ export default function AgentTrace({
   return (
     <section
       id="agents"
-      className="rounded-2xl border border-line bg-cream shadow-soft"
+      className="order-2 rounded-2xl border border-line bg-cream shadow-soft lg:order-3 lg:sticky lg:top-28 lg:self-start"
       aria-label={t("orchestration.title")}
     >
       <div className="flex items-start justify-between gap-3 px-5 pt-5">
@@ -318,7 +321,13 @@ export default function AgentTrace({
                         : "bg-cream text-muted ring-1 ring-line"
                   }`}
                 >
-                  {i + 1}
+                  {isActive && (
+                    <span
+                      className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blood opacity-40"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{i + 1}</span>
                 </span>
               </span>
               <span

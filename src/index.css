@@ -58,11 +58,50 @@
   color-scheme: dark;
 }
 
-/* Slightly smaller base size so the interface fits better on a laptop
- * screen — every rem-based size (type, spacing) scales down together. */
+/* A touch larger than the 14px scale-down — a little zoom-in so the
+ * interface fills a laptop screen better, while the compact hero and
+ * sticky orchestration panel keep everything in view. Every
+ * rem-based size (type, spacing) scales up together. */
 html {
-  font-size: 14px;
+  font-size: 15px;
   scroll-behavior: smooth;
+}
+
+/*
+ * Orchestration entry — when an agent moves (queued → working →
+ * done) its card fades and slides up, so the activity stream feels
+ * alive instead of swapping text in place. The entry remounts on a
+ * status change (the key carries the status), which replays this.
+ */
+@keyframes orch-entry-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.orch-entry-in {
+  animation: orch-entry-in 0.35s ease-out both;
+}
+
+/*
+ * Hero entrance — the red card fades and rises once on load.
+ */
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.hero-in {
+  animation: hero-in 0.5s ease-out both;
 }
 
 /* Nav anchors land clear of the sticky navbar. */
