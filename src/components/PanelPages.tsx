@@ -2,8 +2,10 @@ import { AlarmClock, Building2, Check, HeartHandshake, PhoneCall, Timer, XCircle
 import EscalationTimer from "./EscalationTimer";
 import DonorCard from "./DonorCard";
 import HospitalDesk from "./HospitalDesk";
+import StatCard from "./boardui/StatCard";
+import { useLang } from "../lib/i18n";
 import { SEEDED_HOSPITALS } from "../lib/seed";
-import { INITIAL_RADIUS_KM, MAX_RADIUS_KM } from "../agents/escalation";
+import { ESCALATION_WINDOW_MS, INITIAL_RADIUS_KM, MAX_RADIUS_KM } from "../agents/escalation";
 import type { EmergencyRequest, MatchResult, RequestRecord } from "../types";
 
 /**
@@ -55,30 +57,37 @@ export function RejectedPage({
   rejected: MatchResult[];
   totalRanked: number;
 }) {
+  const { t } = useLang();
+  const rulePass = totalRanked > 0 ? Math.round(((totalRanked - rejected.length) / totalRanked) * 100) : 100;
   return (
     <PageShell
       kicker="Verifier"
       title="Rejected matches"
       intro="Every donor the Verifier turned down, with the reason on screen. A rejection is a safety decision, never a dead end — the Matcher keeps going down the list."
     >
+      <div className="panel-in grid grid-cols-2 gap-3 sm:grid-cols-3" style={{ animationDelay: "0ms" }}>
+        <StatCard label={t("pageStats.rejected")} value={String(rejected.length)} valueTone="blood" />
+        <StatCard label={t("pageStats.ranked")} value={String(totalRanked)} />
+        <StatCard label={t("pageStats.rulePass")} value={`${rulePass}%`} valueTone="emerald" />
+      </div>
       {rejected.length === 0 ? (
-        <div className="rounded-3xl border border-line bg-cream p-6 shadow-soft">
+        <div
+          className="panel-in mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft"
+          style={{ animationDelay: "80ms" }}
+        >
           <p className="text-sm leading-relaxed text-muted">
             Nothing rejected yet. Bad matches appear here with their reason — e.g. “Donated 6 weeks ago —
             under 3 months” or “Health flag: recent illness”.
           </p>
         </div>
       ) : (
-        <>
-          <p className="text-sm font-semibold">
-            {rejected.length} rejected out of {totalRanked} ranked
-          </p>
-          <ul className="mt-4 space-y-2.5">
-            {rejected.map((m) => (
-              <li
-                key={m.donor.id}
-                className="rounded-2xl border border-line bg-cream p-4 shadow-soft"
-              >
+        <ul className="mt-4 space-y-2.5">
+          {rejected.map((m, i) => (
+            <li
+              key={m.donor.id}
+              className="panel-in rounded-2xl border border-line bg-cream p-4 shadow-soft"
+              style={{ animationDelay: `${80 + Math.min(i, 5) * 60}ms` }}
+            >
                 <p className="flex items-center gap-2 text-sm font-semibold">
                   <XCircle className="h-4 w-4 shrink-0 text-blood" aria-hidden="true" />
                   {m.donor.name} · {m.donor.bloodGroup}
@@ -90,7 +99,6 @@ export function RejectedPage({
               </li>
             ))}
           </ul>
-        </>
       )}
     </PageShell>
   );
@@ -111,20 +119,40 @@ export function EscalationPage({
   radiusKm: number;
   onEscalate: () => void;
 }) {
+  const { t } = useLang();
+  const state = confirmed
+    ? t("pageStats.stoodDown")
+    : escalated
+      ? t("pageStats.escalated")
+      : startedAt !== null
+        ? t("pageStats.monitoring")
+        : t("pageStats.armed");
+  const stateTone = escalated ? "blood" : confirmed ? "emerald" : "ink";
   return (
     <PageShell
       kicker="Escalation"
       title="Escalation"
       intro="The safety net. If no donor confirms inside the window, the radius widens and the hospital desk is alerted — so a request never silently dies."
     >
-      <EscalationTimer
-        startedAt={startedAt}
-        confirmed={confirmed}
-        escalated={escalated}
-        radiusKm={radiusKm}
-        onEscalate={onEscalate}
-      />
-      <div className="mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft">
+      <div className="panel-in grid grid-cols-2 gap-3 sm:grid-cols-3" style={{ animationDelay: "0ms" }}>
+        <StatCard label={t("pageStats.radiusNow")} value={`${radiusKm} km`} />
+        <StatCard label={t("pageStats.window")} value={`${ESCALATION_WINDOW_MS / 60000}:00`} />
+        <StatCard label={t("pageStats.state")} value={state} valueTone={stateTone} />
+      </div>
+      <div className="panel-in mt-4" style={{ animationDelay: "80ms" }}>
+        <EscalationTimer
+          startedAt={startedAt}
+          confirmed={confirmed}
+          escalated={escalated}
+          radiusKm={radiusKm}
+          onEscalate={onEscalate}
+          showViewFull={false}
+        />
+      </div>
+      <div
+        className="panel-in mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft"
+        style={{ animationDelay: "160ms" }}
+      >
         <h2 className="font-display text-xl">How escalation works</h2>
         <ul className="mt-3 space-y-2 text-sm leading-relaxed text-muted">
           <li>
@@ -179,23 +207,36 @@ export function DonorPage({
   replies: Record<string, "accepted" | "declined">;
   hospitalName?: string;
 }) {
+  const { t } = useLang();
+  const contacted = declinedCount + (contacting ? 1 : 0) + (confirmed ? 1 : 0);
   return (
     <PageShell
       kicker="Confirmed donor"
       title="Donor card"
       intro="The donor the Coordinator is talking to — the message on their phone, their reply, and the whole verified queue in priority order."
     >
-      <DonorCard
-        contacting={contacting}
-        confirmed={confirmed}
-        message={message}
-        onReply={onReply}
-        queuePosition={queuePosition}
-        queueTotal={queueTotal}
-        declinedCount={declinedCount}
-        hospitalName={hospitalName}
-      />
-      <div className="mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft">
+      <div className="panel-in grid grid-cols-2 gap-3 sm:grid-cols-4" style={{ animationDelay: "0ms" }}>
+        <StatCard label={t("pageStats.verified")} value={String(verified.length)} valueTone="emerald" />
+        <StatCard label={t("pageStats.contacted")} value={String(contacted)} />
+        <StatCard label={t("pageStats.confirmed")} value={confirmed ? "1" : "0"} valueTone="emerald" />
+        <StatCard label={t("pageStats.declined")} value={String(declinedCount)} valueTone="blood" />
+      </div>
+      <div className="panel-in mt-4" style={{ animationDelay: "80ms" }}>
+        <DonorCard
+          contacting={contacting}
+          confirmed={confirmed}
+          message={message}
+          onReply={onReply}
+          queuePosition={queuePosition}
+          queueTotal={queueTotal}
+          declinedCount={declinedCount}
+          hospitalName={hospitalName}
+        />
+      </div>
+      <div
+        className="panel-in mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft"
+        style={{ animationDelay: "160ms" }}
+      >
         <h2 className="flex items-center gap-2 font-display text-xl">
           <PhoneCall className="h-5 w-5 text-blood" aria-hidden="true" />
           Verified queue — {verified.length} donor{verified.length === 1 ? "" : "s"} in priority order
@@ -217,7 +258,8 @@ export function DonorPage({
               return (
                 <li
                   key={m.donor.id}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 ring-1 ring-line"
+                  className="panel-in flex flex-wrap items-center gap-x-3 gap-y-1 rounded-2xl bg-cream px-4 py-3 ring-1 ring-line"
+                  style={{ animationDelay: `${200 + Math.min(i, 5) * 60}ms` }}
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blood-soft font-mono text-xs font-bold text-blood">
                     {i + 1}
@@ -287,13 +329,18 @@ export function HospitalPage({
       title="Hospital dashboard"
       intro="What the receiving hospital sees: the active request, how many donors are verified and rejected, and whether a donor is on the way."
     >
-      <HospitalDesk
-        history={history}
-        verifiedCount={verifiedCount}
-        rejectedCount={rejectedCount}
-        radiusKm={radiusKm}
-      />
-      <div className="mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft">
+      <div className="panel-in" style={{ animationDelay: "0ms" }}>
+        <HospitalDesk
+          history={history}
+          verifiedCount={verifiedCount}
+          rejectedCount={rejectedCount}
+          radiusKm={radiusKm}
+        />
+      </div>
+      <div
+        className="panel-in mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft"
+        style={{ animationDelay: "80ms" }}
+      >
         {request === null ? (
           <p className="text-sm leading-relaxed text-muted">
             No active request yet. Once a request comes in, this page shows the hospital, the blood group and
@@ -322,7 +369,10 @@ export function HospitalPage({
           </ul>
         )}
       </div>
-      <div className="mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft">
+      <div
+        className="panel-in mt-4 rounded-3xl border border-line bg-cream p-6 shadow-soft"
+        style={{ animationDelay: "160ms" }}
+      >
         <h2 className="flex items-center gap-2 font-display text-xl">
           <Building2 className="h-5 w-5 text-blood" aria-hidden="true" />
           Hospitals in the network — {SEEDED_HOSPITALS.length}
@@ -340,7 +390,10 @@ export function HospitalPage({
           The hospital desk is alerted automatically if escalation fires or no donor can be found in range.
         </p>
       </div>
-      <p className="mt-4 flex items-center gap-2 rounded-2xl bg-ok/10 px-4 py-3 text-sm font-semibold text-ok ring-1 ring-ok/25">
+      <p
+        className="panel-in mt-4 flex items-center gap-2 rounded-2xl bg-ok/10 px-4 py-3 text-sm font-semibold text-ok ring-1 ring-ok/25"
+        style={{ animationDelay: "240ms" }}
+      >
         <Check className="h-4 w-4 shrink-0" aria-hidden="true" />
         <HeartHandshake className="h-4 w-4 shrink-0" aria-hidden="true" />
         Every confirmation on this page is simulated — a seeded donor, never a real person.

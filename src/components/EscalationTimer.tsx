@@ -10,6 +10,12 @@ export interface EscalationTimerProps {
   escalated: boolean;
   radiusKm: number;
   onEscalate: () => void;
+  /**
+   * The dashboard panel links to the full page ("View full page").
+   * On the full page itself the link would point at the page you are
+   * already on, so the Escalation page passes false.
+   */
+  showViewFull?: boolean;
 }
 
 function fmt(ms: number): string {
@@ -33,7 +39,7 @@ const RING_C = 2 * Math.PI * RING_R;
  * at 00:00 and the Escalation agent flips to Escalated. Fires
  * onEscalate once when the window runs out.
  */
-export default function EscalationTimer({ startedAt, confirmed, escalated, radiusKm, onEscalate }: EscalationTimerProps) {
+export default function EscalationTimer({ startedAt, confirmed, escalated, radiusKm, onEscalate, showViewFull = true }: EscalationTimerProps) {
   const { t } = useLang();
   const [now, setNow] = useState(() => Date.now());
   const firedRef = useRef(false);
@@ -123,12 +129,14 @@ export default function EscalationTimer({ startedAt, confirmed, escalated, radiu
         </div>
         <p className="mt-2 text-[11px] leading-relaxed text-muted">{t("escalation.simulateHint")}</p>
       </div>
-      <a
-        href="#/escalation"
-        className="mt-3 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
-      >
-        {t("common.viewFull")}
-      </a>
+      {showViewFull && (
+        <a
+          href="#/escalation"
+          className="mt-3 inline-block text-xs font-semibold text-blood underline decoration-blood/30 underline-offset-2 hover:decoration-blood"
+        >
+          {t("common.viewFull")}
+        </a>
+      )}
     </section>
   );
 }

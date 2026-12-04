@@ -25,7 +25,7 @@ export default function StatCard({ label, value, valueTone = "ink", pill }: Stat
     <div className="rounded-2xl border border-line bg-cream p-4 shadow-soft">
       <p className="text-xs font-semibold text-muted">{label}</p>
       <p className="mt-2 flex items-baseline justify-between gap-2">
-        <span className={`font-mono text-2xl font-extrabold tabular-nums ${VALUE_TONES[valueTone]}`}>
+        <span className={`whitespace-nowrap font-mono text-xl font-extrabold tabular-nums sm:text-2xl ${VALUE_TONES[valueTone]}`}>
           {value}
         </span>
         {pill && (
