@@ -153,6 +153,8 @@ const EN: Dict = {
   "donorPanel.title": "Donor phone",
   "donorPanel.contactingLine": "Contacting {name} · {position}/{total}",
   "donorPanel.confirmedLine": "{name} confirmed — en route.",
+  "match.crossMatch": "{donor} → {request} · Compatible cross-match",
+  "match.crossMatchUniversal": "{donor} → {request} · Compatible cross-match — {donor} is the universal donor",
   "donorPanel.awaiting": "Awaiting reply.",
   "donorPanel.empty":
     "No active call yet. The Coordinator rings the first verified donor once a request runs.",
@@ -407,6 +409,8 @@ const UR: Dict = {
   "donorPanel.title": "ڈونر فون",
   "donorPanel.contactingLine": "{name} سے رابطہ · {position}/{total}",
   "donorPanel.confirmedLine": "{name} نے تصدیق کر دی — روانہ ہے۔",
+  "match.crossMatch": "کراس میچ — {donor} عطیہ دہندہ {request} کے لیے موزوں ہے",
+  "match.crossMatchUniversal": "کراس میچ — {donor} عطیہ دہندہ {request} کے لیے موزوں ہے — {donor} یونیورسل عطیہ دہندہ ہے",
   "donorPanel.awaiting": "جواب کا انتظار ہے۔",
   "donorPanel.empty":
     "ابھی کوئی کال فعال نہیں۔ درخواست چلتے ہی کوآرڈینیٹر پہلے تصدیق شدہ ڈونر کو کال کرے گا۔",

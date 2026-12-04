@@ -6,7 +6,7 @@ import StatCard from "./boardui/StatCard";
 import { useLang } from "../lib/i18n";
 import { SEEDED_HOSPITALS, type SeededHospital } from "../lib/seed";
 import { ESCALATION_WINDOW_MS, INITIAL_RADIUS_KM, MAX_RADIUS_KM } from "../agents/escalation";
-import type { EmergencyRequest, MatchResult, RequestRecord } from "../types";
+import type { BloodGroup, EmergencyRequest, MatchResult, RequestRecord } from "../types";
 
 /**
  * The four panels as their own small pages — every record on screen,
@@ -195,6 +195,7 @@ export function DonorPage({
   verified,
   replies,
   hospitalName,
+  requestGroup,
 }: {
   contacting: MatchResult | null;
   confirmed: MatchResult | null;
@@ -206,6 +207,8 @@ export function DonorPage({
   verified: MatchResult[];
   replies: Record<string, "accepted" | "declined">;
   hospitalName?: string;
+  /** The requested blood group — so a cross-match donor can be labelled as one. */
+  requestGroup?: BloodGroup | null;
 }) {
   const { t } = useLang();
   const contacted = declinedCount + (contacting ? 1 : 0) + (confirmed ? 1 : 0);
@@ -231,6 +234,7 @@ export function DonorPage({
           queueTotal={queueTotal}
           declinedCount={declinedCount}
           hospitalName={hospitalName}
+          requestGroup={requestGroup}
         />
       </div>
       <div

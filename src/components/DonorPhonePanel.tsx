@@ -1,6 +1,7 @@
 import { PhoneCall } from "lucide-react";
-import type { MatchResult } from "../types";
+import type { BloodGroup, MatchResult } from "../types";
 import { useLang } from "../lib/i18n";
+import CrossMatchNote from "./CrossMatchNote";
 
 /**
  * The Coordinator's moment, shown not hidden: who is being contacted
@@ -13,11 +14,14 @@ export default function DonorPhonePanel({
   confirmed,
   queuePosition,
   queueTotal,
+  requestGroup,
 }: {
   contacting: MatchResult | null;
   confirmed: MatchResult | null;
   queuePosition: number;
   queueTotal: number;
+  /** The requested blood group — so a cross-match donor can be labelled as one. */
+  requestGroup?: BloodGroup | null;
 }) {
   const { t } = useLang();
   return (
@@ -37,6 +41,11 @@ export default function DonorPhonePanel({
           <p className="mt-0.5 text-xs leading-relaxed text-muted">
             {confirmed.donor.bloodGroup} · {confirmed.donor.area}, {confirmed.donor.city}
           </p>
+          <CrossMatchNote
+            requestGroup={requestGroup}
+            donorGroup={confirmed.donor.bloodGroup}
+            className="mt-1"
+          />
         </>
       ) : contacting ? (
         <>

@@ -571,6 +571,7 @@ function AppInner() {
           verified={verified}
           replies={replies}
           hospitalName={request?.hospital}
+          requestGroup={request?.bloodGroup}
         />
       </div>
     );
@@ -893,6 +894,7 @@ function AppInner() {
                   confirmed={confirmed}
                   queuePosition={contactedCount + 1}
                   queueTotal={verified.length}
+                  requestGroup={request?.bloodGroup}
                 />
               </div>
             </section>
@@ -965,6 +967,7 @@ function AppInner() {
                     queueTotal={verified.length}
                     declinedCount={declinedCount}
                     hospitalName={request?.hospital}
+                    requestGroup={request?.bloodGroup}
                   />
                 </div>
               </div>

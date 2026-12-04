@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Phone, PhoneOff } from "lucide-react";
-import type { MatchResult } from "../types";
+import type { BloodGroup, MatchResult } from "../types";
 import { useLang } from "../lib/i18n";
 import { confirmationSentence, speak, warmUpVoices } from "../lib/speech";
 import { startRing, stopRing } from "../lib/ringtone";
 import Avatar from "./boardui/Avatar";
+import CrossMatchNote from "./CrossMatchNote";
 
 export interface DonorCardProps {
   /** The donor the Coordinator is contacting right now (simulator). */
@@ -19,6 +20,8 @@ export interface DonorCardProps {
   declinedCount: number;
   /** Hospital name, for the "Slot Confirmed" line. */
   hospitalName?: string;
+  /** The requested blood group — so a cross-match donor can be labelled as one. */
+  requestGroup?: BloodGroup | null;
 }
 
 /** City driving, ~30 km/h — an honest estimate, labelled as one. */
@@ -54,6 +57,7 @@ export default function DonorCard({
   queueTotal,
   declinedCount,
   hospitalName,
+  requestGroup,
 }: DonorCardProps) {
   const { t, lang } = useLang();
   // Chat timestamps — fixed once when the phone first renders.
@@ -165,6 +169,11 @@ export default function DonorCard({
                 <p className="mt-0.5 text-center text-sm font-semibold text-blood">
                   {active.donor.bloodGroup} · {active.donor.area}, {active.donor.city}
                 </p>
+                <CrossMatchNote
+                  requestGroup={requestGroup}
+                  donorGroup={active.donor.bloodGroup}
+                  className="mt-1 justify-center"
+                />
                 {confirmed || callConnected ? (
                   <>
                     <p className="mt-2 text-center text-sm font-semibold text-ok">

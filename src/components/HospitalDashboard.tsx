@@ -1,6 +1,7 @@
 import { Building2 } from "lucide-react";
 import type { EmergencyRequest, MatchResult } from "../types";
 import { useLang } from "../lib/i18n";
+import CrossMatchNote from "./CrossMatchNote";
 
 export interface HospitalDashboardProps {
   request: EmergencyRequest | null;
@@ -53,6 +54,11 @@ export default function HospitalDashboard({
                 ? "Escalated — wider radius, desk alerted."
                 : "Coordinator is contacting donors in priority order."}
           </li>
+          {confirmed && request && (
+            <li>
+              <CrossMatchNote requestGroup={request.bloodGroup} donorGroup={confirmed.donor.bloodGroup} />
+            </li>
+          )}
         </ul>
       )}
       <a

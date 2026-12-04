@@ -2,6 +2,7 @@ import { daysSince } from "../lib/bloodRules";
 import { SEEDED_HOSPITALS, type SeededHospital } from "../lib/seed";
 import { useLang } from "../lib/i18n";
 import Chip from "./boardui/Chip";
+import CrossMatchNote from "./CrossMatchNote";
 import type { EmergencyRequest, MatchResult } from "../types";
 
 /**
@@ -150,6 +151,12 @@ export default function PriorityDonor({
           </span>
         </span>
       </div>
+
+      <CrossMatchNote
+        requestGroup={request?.bloodGroup}
+        donorGroup={donor.donor.bloodGroup}
+        className="mt-2"
+      />
 
       <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 text-xs">
         <p className="text-muted">
