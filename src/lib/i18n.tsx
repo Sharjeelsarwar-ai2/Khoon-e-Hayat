@@ -30,6 +30,36 @@ const EN: Dict = {
     "A family phones in at 2 AM — “O-negative needed, surgery in 2 hours” — and an agent team finds, verifies, and confirms a donor before the family finishes panicking.",
   "hero.ctaRequest": "Request blood now",
   "hero.ctaHow": "See how it works",
+  "hero.ctaRealData": "How it works on real data",
+  "realData.kicker": "Roadmap · A to Z",
+  "realData.title": "How Khoon-e-Hayat works on real data",
+  "realData.subtitle":
+    "What changes when real donors and hospitals join. Today the app runs on seeded data and a phone simulator; the matching, verification and escalation logic is real and identical.",
+  "realData.close": "Close",
+  "realData.s1.title": "1 · Demo vs. real data",
+  "realData.s1.body":
+    "Today you are seeing 200 seeded donors, 5 hospitals and an in-app phone simulator. On real data, only the people and the contact channel change — the five agents and every safety rule stay exactly the same.",
+  "realData.s2.title": "2 · Real donors join",
+  "realData.s2.body":
+    "Donors opt in and register with their blood group, city and area, and phone number. Their number is verified by OTP, health screening answers are recorded, and consent to be contacted for emergencies is given explicitly. The 90-day gap between donations is enforced automatically.",
+  "realData.s3.title": "3 · Real hospitals join",
+  "realData.s3.body":
+    "Hospitals are verified before they can request blood. Each verified hospital gets a desk account to submit requests and watch their status live, and every request carries the hospital's verified identity.",
+  "realData.s4.title": "4 · The real contact step",
+  "realData.s4.body":
+    "Instead of the in-app simulator, the Coordinator reaches donors by SMS or WhatsApp Business message. The donor replies YES or NO. A YES confirms the slot and shares the ETA; a NO moves to the next donor automatically. Real phone numbers are never shown on screen.",
+  "realData.s5.title": "5 · The same five agents, the same rules",
+  "realData.s5.body":
+    "Intake, Matcher, Verifier, Coordinator and Escalation run the same checks on real data: blood-group compatibility, the 90-day donation gap, health flags, nearest first, and most-overdue first. The Verifier's safety rules do not change.",
+  "realData.s6.title": "6 · Escalation on real data",
+  "realData.s6.body":
+    "If nobody answers within 5 minutes, the search radius widens — 25 km, then 50 km and beyond — and the hospital desk is alerted. The family is never left without an answer.",
+  "realData.s7.title": "7 · Privacy & safety",
+  "realData.s7.body":
+    "Donor phone numbers stay private — only the Coordinator's system sees them. Consent can be withdrawn at any time. Requests and outcomes are logged for the hospital desk. The app coordinates donors; it never gives medical advice.",
+  "realData.s8.title": "8 · What is next",
+  "realData.s8.body":
+    "Blood-bank inventory integration, a shortage heatmap by city and blood group, donor accounts with donation history, and an installable app that works offline.",
   "hero.donors": "donors in the registry",
   "hero.hospitals": "hospitals",
   "hero.agents": "live agents",
@@ -227,6 +257,36 @@ const UR: Dict = {
     "رات 2 بجے ایک خاندان فون کرتا ہے — 'O- نیگیٹو چاہیے، 2 گھنٹے میں سرجری ہے' — اور ایجنٹ ٹیم خاندان کے گھبرانے سے پہلے ڈونر تلاش کر کے، تصدیق کر کے، کنفرم کر دیتی ہے۔",
   "hero.ctaRequest": "ابھی خون کی درخواست کریں",
   "hero.ctaHow": "دیکھیں یہ کیسے کام کرتا ہے",
+  "hero.ctaRealData": "اصل ڈیٹا پر یہ کیسے کام کرتا ہے",
+  "realData.kicker": "روڈ میپ · A تا Z",
+  "realData.title": "خونِ حیات اصل ڈیٹا پر کیسے کام کرتا ہے",
+  "realData.subtitle":
+    "جب اصل ڈونر اور ہسپتال شامل ہوں گے تو کیا بدلے گا۔ آج ایپ سیڈڈ ڈیٹا اور فون سمیلیٹر پر چلتی ہے؛ میچنگ، تصدیق اور ایسکلیشن کی منطق اصلی اور یکساں ہے۔",
+  "realData.close": "بند کریں",
+  "realData.s1.title": "1 · ڈیمو بمقابلہ اصل ڈیٹا",
+  "realData.s1.body":
+    "آج آپ 200 سیڈڈ ڈونر، 5 ہسپتال اور ان-ایپ فون سمیلیٹر دیکھ رہے ہیں۔ اصل ڈیٹا پر صرف لوگ اور رابطے کا طریقہ بدلے گا — پانچوں ایجنٹ اور ہر حفاظتی اصول بالکل ویسے ہی رہیں گے۔",
+  "realData.s2.title": "2 · اصل ڈونر شامل ہوں گے",
+  "realData.s2.body":
+    "ڈونر اپنی مرضی سے رجسٹر ہوں گے — بلڈ گروپ، شہر اور علاقہ، اور فون نمبر۔ نمبر کی OTP سے تصدیق ہوگی، صحت سے متعلق سوالات ریکارڈ ہوں گے، اور ہنگامی رابطے کی رضامندی واضح طور پر لی جائے گی۔ عطیات کے درمیان 90 دن کا وقفہ خودکار طور پر نافذ ہوگا۔",
+  "realData.s3.title": "3 · اصل ہسپتال شامل ہوں گے",
+  "realData.s3.body":
+    "ہسپتال خون کی درخواست سے پہلے تصدیق شدہ ہوں گے۔ ہر تصدیق شدہ ہسپتال کو ڈیسک اکاؤنٹ ملے گا جس سے وہ درخواستیں دے سکے گا اور ان کی حالت براہِ راست دیکھ سکے گا، اور ہر درخواست پر ہسپتال کی تصدیق شدہ شناخت ہوگی۔",
+  "realData.s4.title": "4 · اصل رابطے کا مرحلہ",
+  "realData.s4.body":
+    "ان-ایپ سمیلیٹر کے بجائے کوآرڈینیٹر ڈونر تک SMS یا واٹس ایپ بزنس پیغام سے پہنچے گا۔ ڈونر YES یا NO جواب دے گا۔ YES پر سلاٹ کنفرم ہوگا اور ETA ملے گا؛ NO پر اگلے ڈونر سے خودکار رابطہ ہوگا۔ اصل فون نمبر کبھی اسکرین پر نہیں دکھائے جائیں گے۔",
+  "realData.s5.title": "5 · وہی پانچ ایجنٹ، وہی اصول",
+  "realData.s5.body":
+    "انٹیک، میچر، ویریفائر، کوآرڈینیٹر اور ایسکلیشن اصل ڈیٹا پر وہی جانچ کریں گے: بلڈ گروپ کی مطابقت، 90 دن کا وقفہ، صحت کے جھنڈے، قریب ترین پہلے، اور سب سے زیادہ تاخیر والا پہلے۔ ویریفائر کے حفاظتی اصول نہیں بدلیں گے۔",
+  "realData.s6.title": "6 · اصل ڈیٹا پر ایسکلیشن",
+  "realData.s6.body":
+    "اگر 5 منٹ میں کوئی جواب نہ دے تو تلاش کا دائرہ وسیع ہوگا — 25 کلومیٹر، پھر 50 کلومیٹر اور اس سے آگے — اور ہسپتال ڈیسک کو مطلع کیا جائے گا۔ خاندان کو کبھی جواب کے بغیر نہیں چھوڑا جائے گا۔",
+  "realData.s7.title": "7 · رازداری اور حفاظت",
+  "realData.s7.body":
+    "ڈونر کے فون نمبر نجی رہیں گے — صرف کوآرڈینیٹر کا نظام انہیں دیکھے گا۔ رضامندی کسی بھی وقت واپس لی جا سکتی ہے۔ درخواستیں اور نتائج ہسپتال ڈیسک کے لیے ریکارڈ ہوں گے۔ ایپ ڈونر کو مربوط کرتی ہے؛ یہ کبھی طبی مشورہ نہیں دیتی۔",
+  "realData.s8.title": "8 · آگے کیا ہے",
+  "realData.s8.body":
+    "بلڈ بینک انوینٹری کی شمولیت، شہر اور بلڈ گروپ کے لحاظ سے قلت کا ہیٹ میپ، عطیہ کی تاریخ کے ساتھ ڈونر اکاؤنٹس، اور ایک انسٹال ہونے والی ایپ جو آف لائن بھی کام کرے۔",
   "hero.donors": "ڈونر رجسٹری میں",
   "hero.hospitals": "ہسپتال",
   "hero.agents": "لائیو ایجنٹس",

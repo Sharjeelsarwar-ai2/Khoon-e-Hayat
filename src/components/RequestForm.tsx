@@ -258,7 +258,7 @@ export default function RequestForm({ onSubmit, preset, submitting = false }: Re
           min={1}
           max={10}
           value={units}
-          onChange={(e) => setUnits(Math.max(1, Number(e.target.value) || 1))}
+          onChange={(e) => setUnits(Math.min(10, Math.max(1, Number(e.target.value) || 1)))}
         />
       </label>
 

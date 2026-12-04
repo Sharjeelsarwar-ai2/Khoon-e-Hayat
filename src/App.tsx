@@ -13,6 +13,7 @@ import HospitalDesk from "./components/HospitalDesk";
 import EcgPill from "./components/EcgPill";
 import Counter from "./components/boardui/Counter";
 import ChatPanel from "./components/ChatPanel";
+import RealDataGuide from "./components/RealDataGuide";
 import { DonorPage, EscalationPage, HospitalPage, RejectedPage } from "./components/PanelPages";
 import { SEEDED_DONORS, SEEDED_HOSPITALS } from "./lib/seed";
 import { distancesFromHospital } from "./lib/geo";
@@ -193,6 +194,7 @@ function AppInner() {
   // (#/dispatch, #/phone, #/desk) so the browser back button works
   // between tabs and each view is a linkable page.
   const [view, setView] = useState<ProductView>(() => readViewFromHash());
+  const [realDataOpen, setRealDataOpen] = useState(false);
   useEffect(() => {
     const onChange = () => {
       const hash = window.location.hash;
@@ -225,8 +227,15 @@ function AppInner() {
   const declinedCount = Object.values(replies).filter((r) => r === "declined").length;
   const contactedCount = Object.keys(replies).length;
 
-  const escalate = useCallback(() => {
+  const escalate = useCallback(async () => {
     if (!request || stage === "confirmed" || stage === "no-donor") return;
+    const myRun = runIdRef.current;
+    // Enter the escalating stage first so the Escalation agent shows
+    // as working and the orchestration trace records the event — the
+    // Activity count was stuck because this stage was never entered.
+    setStage("escalating");
+    await sleep(500);
+    if (myRun !== runIdRef.current) return;
     const hospital =
       SEEDED_HOSPITALS.find((h) => h.name === request.hospital) ?? SEEDED_HOSPITALS[0];
     // Widen until the wider circle holds an uncontacted verified donor, or the max is hit.
@@ -700,6 +709,13 @@ function AppInner() {
                     >
                       {t("hero.ctaHow")}
                     </a>
+                    <button
+                      type="button"
+                      onClick={() => setRealDataOpen(true)}
+                      className="rounded-full border border-white/40 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-white/20"
+                    >
+                      {t("hero.ctaRealData")}
+                    </button>
                   </div>
                 </div>
                 <div className="grid shrink-0 grid-cols-2 gap-2 lg:w-64">
@@ -945,6 +961,7 @@ function AppInner() {
           one tab bar, centred in the header, each tab a dedicated page. */}
 
       <ChatPanel />
+      <RealDataGuide open={realDataOpen} onClose={() => setRealDataOpen(false)} />
     </div>
   );
 }
