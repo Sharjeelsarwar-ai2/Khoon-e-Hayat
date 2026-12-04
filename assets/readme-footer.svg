@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="140" viewBox="0 0 1200 140" role="img" aria-label="Built for DevFest 2026 Buildathon, Agents of Change, GDG Live Pakistan. Finished and live, Dec 4 2026.">
+  <defs>
+    <linearGradient id="footBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1a0505"/>
+      <stop offset="0.5" stop-color="#7f1d1d"/>
+      <stop offset="1" stop-color="#1a0505"/>
+    </linearGradient>
+    <filter id="footGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="8" y="8" width="1184" height="124" rx="18" fill="url(#footBg)" stroke="#dc2626" stroke-opacity="0.45" stroke-width="1.5"/>
+
+  <path d="M40 112 H300 L330 82 L360 128 L390 96 L420 112 H780 L810 82 L840 128 L870 96 L900 112 H1160"
+        fill="none" stroke="#ff8080" stroke-width="2" opacity="0.2"/>
+  <path d="M40 112 H300 L330 82 L360 128 L390 96 L420 112 H780 L810 82 L840 128 L870 96 L900 112 H1160"
+        fill="none" stroke="#ff5c5c" stroke-width="2.5" filter="url(#footGlow)"
+        pathLength="1000" stroke-dasharray="120 880" stroke-linecap="round">
+    <animate attributeName="stroke-dashoffset" values="1000;0" dur="4s" repeatCount="indefinite"/>
+  </path>
+
+  <g font-family="Arial, Helvetica, sans-serif" text-anchor="middle">
+    <text x="600" y="58" font-size="23" font-weight="bold" fill="#ffffff">Built for DevFest 2026 Buildathon — “Agents of Change”</text>
+    <text x="600" y="90" font-size="16" fill="#fca5a5">GDG Live Pakistan · Finished &amp; Live — Dec 4, 2026</text>
+  </g>
+</svg>

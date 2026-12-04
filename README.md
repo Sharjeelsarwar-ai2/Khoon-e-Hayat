@@ -18,7 +18,9 @@
 > [!IMPORTANT]
 > **Hackathon Judge & Reviewer Note:** All **200 donors** and **5 hospitals** in the live deployment are realistic **seeded demo records** (no real individuals or real phone numbers are used). The 5-agent orchestration, ABO/Rh cross-match matrix, 90-day medical cooldown checks, Haversine distances, and **12/12 validation tests** are 100% real, deterministic production logic.
 
----
+![200 donors · 5 hospitals · 8 blood groups · 12/12 tests passing · 5 live agents](assets/readme-stats.svg)
+
+![divider](assets/readme-divider.svg)
 
 ## 📌 At a Glance: The Crisis & Our Solution
 
@@ -29,7 +31,7 @@
 | **2 AM family panic** via unverified calls & social media | **End-to-end automated outreach** via Coordinator Phone Simulator in `<60s` |
 | **Clinical mismatch risk** & donors donating too early | **Mandatory Verifier Gate** blocks `<90-day` donations & health flags with audit logs |
 
----
+![divider](assets/readme-divider.svg)
 
 ## 🏗️ System Architecture
 
@@ -46,9 +48,11 @@ flowchart LR
     Coordinator -->|Confirmed| Desk["Hospital Desk\nFirestore Sync + 15d Chip"]
 ```
 
----
+![divider](assets/readme-divider.svg)
 
 ## ⚙️ 5-Agent Orchestration Pipeline
+
+![Intake → Matcher → Verifier → Coordinator → Escalation](assets/readme-pipeline.svg)
 
 | Step | Agent | Core Responsibility | Deterministic & AI Safeguards |
 | :--- | :--- | :--- | :--- |
@@ -58,7 +62,7 @@ flowchart LR
 | **04** | **`CoordinatorAgent`** | Contacts cleared donors in priority order through the interactive **Donor Phone Simulator**. | Simulates incoming call ringtone, spoken TTS briefing, cross-match badge, and queue advance on decline. |
 | **05** | **`EscalationAgent`** | Prevents silent stalls during critical emergencies via a **5-minute countdown ring**. | Widens search radius (**25 km → 50 km**, doubling up to **1,600 km**) and alerts the Hospital Desk automatically. |
 
----
+![divider](assets/readme-divider.svg)
 
 ## ✨ Key Product Capabilities
 
@@ -71,7 +75,7 @@ flowchart LR
 * **🛣️ *"How It Works on Real Data"* Guide:** Built into the hero section to transparently outline our production roadmap (donor opt-in + OTP, hospital verification, SMS/WhatsApp dispatch, privacy controls, and shortage heatmaps).
 * **🌓 Accessible & Dark-Mode Ready:** High-contrast typography, ARIA screen-reader labels on agent traces, keyboard navigation, and system-aware Dark Mode.
 
----
+![divider](assets/readme-divider.svg)
 
 ## 🛠️ 2026 Tech Stack
 
@@ -84,7 +88,7 @@ flowchart LR
 | **Geospatial** | `Leaflet` + `OpenStreetMap` | Interactive radius rings, donor pins, and hospital routing |
 | **Tooling & Edge** | `Oxlint` · `Vercel` | Rust-speed linting & global edge deployment |
 
----
+![divider](assets/readme-divider.svg)
 
 ## 📂 Data Model & Seeds
 
@@ -92,7 +96,7 @@ flowchart LR
 * **`hospitals` (`src/data/hospitals.seed.json` & Firestore):** 5 partner hospital hubs with verified coordinates.
 * **`requests` (Firestore):** Every submitted dispatch and its agent outcome is saved to Firestore and loaded onto the Hospital Desk on boot.
 
----
+![divider](assets/readme-divider.svg)
 
 ## ⚡ Quick Start & Validation
 
@@ -114,7 +118,7 @@ npm run validate
 npm run lint && npm run build
 ```
 
----
+![divider](assets/readme-divider.svg)
 
 ## 🛡️ Honesty & Safety Commitments
 
@@ -123,8 +127,6 @@ npm run lint && npm run build
 3. **Real Verification Logic:** All matching algorithms, 90-day medical cooldown checks, Haversine distances, and **12/12 validation cases** are real, deterministic code.
 4. **Zero Invented Numbers:** Every ETA, distance, and verified/rejected count on screen is dynamically computed from the active request.
 
----
+![divider](assets/readme-divider.svg)
 
-<div align="center">
-  <sub>Built for <strong>DevFest 2026 Buildathon ("Agents of Change") — GDG Live Pakistan</strong> · Status: <strong>Finished & Live (Dec 4, 2026)</strong></sub>
-</div>
+![Built for DevFest 2026 Buildathon — Agents of Change · GDG Live Pakistan · Finished & Live, Dec 4, 2026](assets/readme-footer.svg)
