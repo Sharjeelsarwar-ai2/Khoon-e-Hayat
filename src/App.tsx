@@ -292,6 +292,11 @@ function AppInner() {
       return;
     }
     const runId = ++runIdRef.current;
+    // Bring the agent activity into view — after the form, the
+    // orchestration panel sits above the fold on a laptop, so without
+    // this the agents work unseen until the user scrolls up. The
+    // panel is sticky once it is in view, so it stays put after this.
+    document.getElementById("agents")?.scrollIntoView({ behavior: "smooth", block: "start" });
     const req: EmergencyRequest = {
       ...draft,
       id: `req-${Date.now()}`,
