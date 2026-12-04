@@ -1,7 +1,6 @@
 <div align="center">
 
-# 🩸 Khoon-e-Hayat Agent (خونِ حیات)
-### Autonomous Multi-Agent Emergency Blood-Donor Coordination System
+![Khoon-e-Hayat — Emergency Blood-Donor Coordination](assets/readme-hero.svg)
 
 [![Live Production](https://img.shields.io/badge/Live_App-khoon--e--hayat.vercel.app-E11D48?style=for-the-badge&logo=vercel&logoColor=white)](https://khoon-e-hayat.vercel.app)
 [![Hackathon](https://img.shields.io/badge/DevFest_2026-Agents_of_Change-4285F4?style=for-the-badge&logo=google&logoColor=white)](#)
@@ -14,7 +13,7 @@
 
 </div>
 
----
+![divider](assets/readme-divider.svg)
 
 > [!IMPORTANT]
 > **Hackathon Judge & Reviewer Note:** All **200 donors** and **5 hospitals** in the live deployment are realistic **seeded demo records** (no real individuals or real phone numbers are used). The 5-agent orchestration, ABO/Rh cross-match matrix, 90-day medical cooldown checks, Haversine distances, and **12/12 validation tests** are 100% real, deterministic production logic.

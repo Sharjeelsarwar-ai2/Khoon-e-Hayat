@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300" viewBox="0 0 1200 300" role="img" aria-label="Khoon-e-Hayat — Emergency Blood-Donor Coordination">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#450a0a"/>
+      <stop offset="0.35" stop-color="#7f1d1d"/>
+      <stop offset="0.5" stop-color="#b91c1c"/>
+      <stop offset="0.65" stop-color="#7f1d1d"/>
+      <stop offset="1" stop-color="#450a0a"/>
+    </linearGradient>
+    <radialGradient id="pulse" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ff4d4d" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect width="1200" height="300" fill="url(#bg)"/>
+  <ellipse cx="600" cy="150" rx="520" ry="130" fill="url(#pulse)">
+    <animate attributeName="opacity" values="0.35;0.85;0.35" dur="3s" repeatCount="indefinite"/>
+  </ellipse>
+
+  <!-- ECG trace: faint full line + one glowing segment travelling along it -->
+  <path d="M0 235 H180 L210 195 L240 265 L270 215 L300 235 H480 L510 195 L540 265 L570 215 L600 235 H780 L810 195 L840 265 L870 215 L900 235 H1200"
+        fill="none" stroke="#ff8080" stroke-width="2.5" opacity="0.22"/>
+  <path d="M0 235 H180 L210 195 L240 265 L270 215 L300 235 H480 L510 195 L540 265 L570 215 L600 235 H780 L810 195 L840 265 L870 215 L900 235 H1200"
+        fill="none" stroke="#ff5c5c" stroke-width="3.5" filter="url(#glow)"
+        pathLength="1000" stroke-dasharray="140 860" stroke-linecap="round">
+    <animate attributeName="stroke-dashoffset" values="1000;0" dur="4s" repeatCount="indefinite"/>
+  </path>
+
+  <!-- Title with a breathing red glow behind it -->
+  <text x="600" y="118" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="bold" fill="#ff2d2d" opacity="0.55" filter="url(#glow)">Khoon-e-Hayat
+    <animate attributeName="opacity" values="0.35;0.7;0.35" dur="3s" repeatCount="indefinite"/>
+  </text>
+  <text x="600" y="118" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="66" font-weight="bold" fill="#ffffff">Khoon-e-Hayat</text>
+  <text x="600" y="162" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#fecaca">خونِ حیات · Emergency Blood-Donor Coordination</text>
+
+  <!-- Pulsing LIVE dot -->
+  <circle cx="470" cy="198" r="6" fill="#ff3b3b" filter="url(#glow)">
+    <animate attributeName="r" values="5;9;5" dur="1.6s" repeatCount="indefinite"/>
+    <animate attributeName="opacity" values="1;0.55;1" dur="1.6s" repeatCount="indefinite"/>
+  </circle>
+  <text x="486" y="205" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="bold" letter-spacing="2" fill="#ffffff">LIVE · ALL 5 AGENTS OPERATIONAL</text>
+</svg>
